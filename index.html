@@ -5,8 +5,8 @@
 <style>
 html,body{margin:0;height:100%;background:#1c1d26;overflow:hidden}
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
-#stage>section{position:absolute;inset:0;width:1920px;height:1080px;display:none;overflow:hidden}
-#stage>section.on{display:block}
+#stage>section{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden}
+@media screen{#stage>section:not(.on){display:none}}
 .embed-box.live{display:flex;gap:56px;align-items:center}
 .emb-text{flex:1}
 .embed-box.live a.open{font-size:28px;color:#D9A86C}
@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;background:#1c1d26;overflow:hidden}
 #nav{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;font:14px Rubik,sans-serif;white-space:nowrap;color:#EEE6D6;opacity:.35;transition:opacity .2s}
 #nav:hover,#nav:focus-within{opacity:1}
 #nav button{min-width:44px;min-height:44px;border-radius:12px;border:0;background:#33354A;color:#EEE6D6;font:inherit;cursor:pointer}
-@media print{html,body{overflow:visible;background:none}#nav{display:none}#stage{position:static;transform:none!important}#stage>section{display:block;position:relative;page-break-after:always}@page{size:1920px 1080px;margin:0}}
+@media print{html,body{overflow:visible;background:none}#nav{display:none}#stage{position:static;transform:none!important}#stage>section{position:relative;break-after:page}*{animation:none!important}@page{size:1920px 1080px;margin:0}}
 :root{--ink:#44302A;--body:#6E5344;--cream:#F8F0E4;--paper:#FFFAF2;--sky:#EADCCB;--coral:#B5654F;--rust:#8E4A2E;--sun:#D9A86C}
 section{padding:128px 128px 160px;box-sizing:border-box;font-family:'Rubik',Arial,sans-serif;color:var(--ink)}
 section.sky{background:#EADCCB}
