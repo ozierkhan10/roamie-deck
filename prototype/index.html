@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roamie prototype</title>
+<meta name="claude:search" content="Roamie phone prototype: a pocket pet that grows when you go out and try new things. Pick a starter pet from your home country, log new experiences with a photo, watch the pet's mood change, see a sample friends feed, and turn your week into a 9:16 pixel reel you can save and share.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--page:#EADCCB;--card:#F8F0E4;--field:#FFFAF2;--ink:#44302A;--soft:#7A5E4E;--line:#E2CFB4;--sh:#C9A27E;--acc:#C98F4E;--accs:#8E4A2E;--hi:#F1E3CC;--ok:#5E7F4F;--okl:#DCE8D2;--sky1:#F3E2C8;--sky2:#E8C9A6}
+html[data-theme=night]{--page:#262834;--card:#33354A;--field:#3B3E55;--ink:#EEE6D6;--soft:#B9B2A3;--line:#474A60;--sh:#1C1D27;--acc:#D9A86C;--accs:#D9A86C;--hi:#45475F;--ok:#A9C79A;--okl:#3D4A45;--sky1:#2F3248;--sky2:#3B3555}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+.app{max-width:440px;margin:0 auto;min-height:100vh;padding:16px 16px 112px;position:relative}
+.px{font-family:Silkscreen,monospace;letter-spacing:.02em}
+header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 14px}
+header h1{font:700 26px Silkscreen,monospace;margin:0}
+.icon-btn{min-width:44px;min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer}
+.card{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:16px;box-shadow:0 6px 0 var(--sh);margin-bottom:18px}
+.petcard{text-align:center}
+.petrow{display:flex;justify-content:space-between;align-items:flex-start}
+.lvl{font:700 30px Silkscreen,monospace;line-height:1}
+.lvl small{font-size:12px}
+.pname{font:700 14px Silkscreen,monospace;color:var(--accs);margin-top:4px}
+.mchip{display:inline-block;font:700 12px Silkscreen,monospace;padding:6px 12px;border-radius:999px;background:var(--hi);border:2px solid var(--line)}
+canvas.pet{width:220px;max-width:70%;aspect-ratio:40/34;image-rendering:pixelated;display:block;margin:4px auto 0}
+.mmsg{margin:6px 0 10px;color:var(--soft)}
+.xp{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--soft)}
+.bar{flex:1;height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:999px;transition:width .4s}
+.week{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:2px dashed var(--line);font-size:14px;text-align:left}
+.dots{display:flex;gap:6px}
+.dots b{width:18px;height:18px;border-radius:6px;border:2px solid var(--line);background:var(--field)}
+.dots b.on{background:var(--acc);border-color:var(--accs)}
+.petcard{position:relative}
+.toast{position:absolute;left:50%;top:228px;white-space:nowrap;background:var(--card);padding:2px 10px;border-radius:10px;transform:translateX(-50%);font:700 16px Silkscreen,monospace;color:var(--accs);opacity:0;transition:opacity .3s;pointer-events:none}
+h2{font:700 16px Silkscreen,monospace;margin:0 0 10px}
+.qcard p{margin:0 0 12px}
+.tag{font:700 11px Silkscreen,monospace;color:var(--accs);margin-bottom:6px}
+.btn{min-height:48px;border-radius:16px;border:2px solid var(--accs);background:var(--acc);color:#2b1d16;font:700 14px Silkscreen,monospace;padding:0 18px;cursor:pointer;box-shadow:0 4px 0 var(--accs)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--accs)}
+.btn.ghost{background:var(--field);color:var(--ink);border-color:var(--line);box-shadow:0 4px 0 var(--line)}
+.btn[disabled]{opacity:.5;cursor:default}
+.wide{width:100%}
+.list{display:grid;gap:12px}
+.entry{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;background:var(--field);border:2px solid var(--line);border-radius:18px;padding:10px}
+.thumb{width:64px;height:64px;border-radius:12px;background:var(--hi) center/cover;display:grid;place-items:center;font:700 10px Silkscreen,monospace;color:var(--soft);text-align:center}
+.entry b{display:block}
+.entry span{font-size:13px;color:var(--soft)}
+.empty{color:var(--soft);text-align:center;padding:8px 0}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav.tabs .in{max-width:440px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;align-items:center;gap:4px}
+nav.tabs button{min-height:52px;border:0;background:none;font:700 11px Silkscreen,monospace;color:var(--soft);border-radius:14px;cursor:pointer}
+nav.tabs button[aria-current=page]{color:var(--ink);background:var(--hi)}
+nav.tabs .plus{width:64px;height:64px;border-radius:22px;background:var(--acc);border:3px solid var(--accs);color:#2b1d16;font:700 30px Silkscreen,monospace;margin:-26px auto 0;box-shadow:0 5px 0 var(--accs);display:grid;place-items:center}
+section[hidden]{display:none}
+dialog{border:0;border-radius:26px;padding:0;width:min(420px,94vw);background:var(--card);color:var(--ink);box-shadow:0 10px 0 var(--sh)}
+select{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--field);padding:0 8px;width:100%;font:inherit;color:inherit}
+.frrow{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:start}
+.frph{width:76px;height:76px;border-radius:14px;border:2px dashed var(--line);background:var(--field) center/cover no-repeat;display:grid;place-items:center;font-size:12px;text-align:center;cursor:pointer}
+.frph.has{border-style:solid}.frph.has span{display:none}
+.frsel{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.frsel select{font-size:12px;min-height:40px;padding:0 2px}
+dialog::backdrop{background:rgba(30,22,18,.55)}
+.sheet{padding:18px;display:grid;gap:14px}
+.sheet h2{margin:0}
+label.f{display:grid;gap:6px;font-weight:500;font-size:14px}
+input[type=text],textarea{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--field);padding:10px 12px;width:100%}
+textarea{min-height:72px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--field);padding:0 14px;cursor:pointer;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--hi);border-color:var(--accs);font-weight:700}
+.photo{display:grid;place-items:center;min-height:150px;border:2px dashed var(--line);border-radius:18px;background:var(--field) center/cover;cursor:pointer;color:var(--soft);font-size:14px;text-align:center;padding:10px}
+.photo.has{border-style:solid;color:transparent}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px}
+.sw input{width:22px;height:22px;accent-color:var(--acc)}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.starters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.starter{border:2px solid var(--line);border-radius:18px;background:var(--field);padding:10px 6px;text-align:center;cursor:pointer}
+.starter[aria-pressed=true]{border-color:var(--accs);background:var(--hi)}
+.starter canvas{width:72px;aspect-ratio:20/16;image-rendering:pixelated}
+.starter b{display:block;font:700 12px Silkscreen,monospace}
+.starter span{font-size:11px;color:var(--soft)}
+.friend{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:start;background:var(--field);border:2px solid var(--line);border-radius:18px;padding:12px}
+.friend canvas{width:56px;aspect-ratio:20/16;image-rendering:pixelated}
+.friend b{display:block}
+.friend p{margin:4px 0 8px;font-size:14px}
+.friend .meta{font-size:12px;color:var(--soft)}
+.cheer{min-height:40px;border-radius:999px;border:2px solid var(--line);background:var(--card);padding:0 12px;cursor:pointer;font-size:13px}
+.cheer[aria-pressed=true]{border-color:var(--accs);background:var(--hi);font-weight:700}
+.note{font-size:13px;color:var(--soft);margin:0}
+.reelwrap{display:grid;justify-items:center;gap:14px}
+canvas.reel{width:min(300px,80vw);aspect-ratio:9/16;border-radius:22px;border:3px solid var(--ink);image-rendering:pixelated;background:var(--sky1)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--field);border:2px solid var(--line);border-radius:16px;padding:10px}
+.stat b{display:block;font:700 22px Silkscreen,monospace}
+.stat span{font-size:12px;color:var(--soft)}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.onb{position:fixed;inset:0;background:var(--page);overflow:auto;z-index:5}
+.onb .app{padding-bottom:40px}
+.onb h1{font:700 34px Silkscreen,monospace;margin:18px 0 6px}
+.lede{color:var(--soft);margin:0 0 18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<header><h1>Roamie</h1><button class="icon-btn" id="settingsBtn" aria-label="Settings and test tools"><svg width="22" height="22" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h2v1h1v1h1v1h1v2H7v1H6v1H5v1H3V7H2V6H1V5H0V3h1V2h1V1h1zM3 3v2h2V3z"/></svg></button></header>
+
+<section id="tab-home">
+<div class="card petcard">
+<div class="petrow"><div style="text-align:left"><div class="lvl" id="lvl">1<small> LV</small></div><div class="pname" id="pname">LEMAK</div></div><span class="mchip" id="mchip">HAPPY</span></div>
+<canvas class="pet" id="pet" width="40" height="34" role="img" aria-label="Your pet"></canvas>
+<div class="toast" id="toast"></div>
+<p class="mmsg" id="mmsg"></p>
+<div class="xp"><span class="px" id="xpnow">0 XP</span><div class="bar"><i id="xpbar" style="width:0"></i></div><span id="xpnext"></span></div>
+<div class="week"><div><b>This week</b><br><span id="weektxt" style="color:var(--soft)"></span></div><div class="dots" id="dots" aria-hidden="true"></div></div>
+</div>
+
+<div class="card qcard">
+<div class="tag">TODAY'S SIDE QUEST</div>
+<h2 id="qtitle"></h2>
+<p id="qtext"></p>
+<button class="btn wide" id="qbtn">Do this quest</button>
+</div>
+
+<div class="card">
+<h2>Your new things</h2>
+<div class="list" id="entries"></div>
+</div>
+</section>
+
+<section id="tab-friends" hidden>
+<div class="card">
+<h2>Meet up for real</h2>
+<p class="note" style="margin-bottom:12px">Log something you did together and both of your pets get +50 XP. Pets that meet in person get a little party.</p>
+<div class="tag">SAMPLE FRIENDS · IN THE APP THESE ARE YOURS</div>
+<div class="list" id="friends"></div>
+</div>
+</section>
+
+<section id="tab-reel" hidden>
+<div class="card reelwrap">
+<h2 style="justify-self:start" id="reelH">Your week as a reel</h2>
+<canvas class="reel" id="reel" width="270" height="480" role="img" aria-label="Pixel reel of your week"></canvas>
+<div class="row" style="width:100%"><button class="btn" id="playBtn">Play</button><button class="btn ghost" id="saveBtn">Save &amp; share</button></div>
+<p class="note" id="reelnote"></p>
+<button class="btn ghost wide" id="frExit" hidden>Back to my reel</button>
+</div>
+<div class="card" id="frCard">
+<h2>Reel for a friend</h2>
+<p class="note" style="margin-bottom:12px">For the reel test: turn a friend's photos into their own reel, then send it to them. Their photos stay on this phone and are gone when you close the page.</p>
+<button class="btn wide" id="frOpen">Make a friend's reel</button>
+</div>
+</section>
+<dialog id="frDlg"><form class="sheet" id="frForm">
+<h2>Friend's reel</h2>
+<label class="f">Friend's name<input type="text" id="frName" maxlength="12" autocomplete="off" required></label>
+<label class="f">Their pet<select id="frPet"></select></label>
+<div class="list" id="frRows"></div>
+<button type="button" class="btn ghost" id="frAdd">Add another moment</button>
+<div class="row"><button type="button" class="btn ghost" id="frCancel">Cancel</button><button class="btn" type="submit">Make reel</button></div>
+</form></dialog>
+
+<section id="tab-me" hidden>
+<div class="card">
+<h2>Your test stats</h2>
+<div class="stats" id="stats"></div>
+<p class="note" style="margin:12px 0">You're testing an early version of Roamie. Your entries and photos stay on this device. Tap below and send the text to the Roamie team.</p>
+<button class="btn wide" id="copyStats">Copy my stats</button>
+</div>
+<div class="card">
+<h2>Pet</h2>
+<label class="sw"><input type="checkbox" id="rest"> Rest mode: your pet naps and its mood stays put while you're sick, busy or away</label>
+<button class="btn ghost wide" id="changePet" style="margin-top:8px">Change starter pet</button>
+</div>
+<div class="card">
+<details><summary>Demo tools (for pitching)</summary>
+<label class="f" style="margin-top:8px">Pretend days have passed: <output id="simv">0</output><input type="range" id="sim" min="0" max="10" value="0"></label>
+<div class="row" style="margin-top:12px"><button class="btn ghost" id="sample">Add sample week</button><button class="btn ghost" id="wipe">Start over</button></div>
+</details>
+</div>
+</section>
+</div>
+
+<nav class="tabs" aria-label="Main"><div class="in">
+<button data-tab="home" aria-current="page">Home</button>
+<button data-tab="friends">Friends</button>
+<button class="plus" id="plus" aria-label="Log something new">+</button>
+<button data-tab="reel">Reel</button>
+<button data-tab="me">Me</button>
+</div></nav>
+
+<dialog id="log"><form class="sheet" id="logForm" method="dialog">
+<h2>Something new?</h2>
+<label class="photo" id="photoBox" tabindex="0">Add a photo (optional)<input type="file" id="photo" accept="image/*" hidden></label>
+<div><div class="tag">WHAT KIND</div><div class="chips" id="kinds"></div></div>
+<label class="f">What did you do?<input type="text" id="what" maxlength="80" placeholder="Nasi kandar at a stall I'd never tried" required></label>
+<label class="f">Where? (optional)<input type="text" id="where" maxlength="50" placeholder="Jalan Masjid India"></label>
+<label class="sw"><input type="checkbox" id="withf"> With friends (+50 XP)</label>
+<div class="row"><button class="btn ghost" type="button" id="cancel">Cancel</button><button class="btn" type="submit" id="saveEntry">Log it</button></div>
+</form></dialog>
+
+<div class="onb" id="onb" hidden><div class="app">
+<h1>Roamie</h1>
+<p class="lede">A pocket pet that grows when you go out and try new things. It starts as a dish from home.</p>
+<div class="card">
+<h2>Where are you from?</h2>
+<div class="chips" id="homes"></div>
+<p class="note" id="homehint" style="margin:12px 0"></p>
+<div class="starters" id="starters"></div>
+</div>
+<button class="btn wide" id="startBtn">Let's go out</button>
+</div></div>
+
+<script>
+(()=>{'use strict';
+/* ---------- storage ---------- */
+const KEY='roamie-proto-v1';let mem=null;
+const load=()=>{try{const v=localStorage.getItem(KEY);return v?JSON.parse(v):null}catch(e){return mem}};
+const save=()=>{const d=JSON.stringify(S);try{localStorage.setItem(KEY,d)}catch(e){mem=JSON.parse(d);if(/quota/i.test(e.name+e.message))toastMsg('Storage full')}};
+const DAY=864e5;
+let S=Object.assign({home:null,starter:null,entries:[],rest:false,sim:0,reels:0,opens:[],cheers:[]},load()||{});
+const now=()=>Date.now()+S.sim*DAY;
+const today=()=>new Date(now()).toISOString().slice(0,10);
+if(!S.opens.includes(today())){S.opens.push(today());save()}
+
+/* ---------- theme ---------- */
+const theme=()=>{const h=new Date().getHours();document.documentElement.dataset.theme=h>=19||h<6?'night':'day'};theme();setInterval(theme,6e4);
+
+/* ---------- pets ---------- */
+const PX={o:'#5a3b2e',w:'#fffaf0',s:'#f0dcb8',k:'#2b1d16',p:'#ffa8a8',b:'#ff8a3d',f:'#e8a060',c:'#e8c9a0',g:'#3fae49',t:'#9be36b',q:'#e8452c',W:'#ffffff',y:'#ffd34d',r:'#e0606a'};
+const PETS={
+lemak:{name:'Lemak',home:'Malaysia',desc:'Nasi lemak packet',rows:[".......oo.......","......occo......",".....occcco.....","....occcccco....","...occcccccco...","..occkcccckcco..","..occkcccckcco..",".occpcckkccpcco.",".occcccccccccco.","ogtgtgtgtgtgtgto",".oggggggggggggo.","..oooooooooooo..","...ff......ff..."],pal:{c:'#d9b48a',g:'#5E8F4A',t:'#8DBA6C'}},
+toro:{name:'Toro',home:'Japan',desc:'Tuna sushi',rows:["................","................","..oooooooooooo..",".oqqWqqqqWqqqqo.",".oqqqWqqqqWqqqo.",".owwwwwwwwwwwwo.",".owwkwwwwwwkwwo.",".owwkwwwwwwkwwo.",".owpwwwkkwwwpwo.",".oswwwwwwwwwwso.","..oooooooooooo..","...ff......ff...","................"],pal:{q:'#e07a6a',W:'#f4b3a3'}},
+bao:{name:'Bao',home:null,desc:'Steamed bun',rows:["......oooo......","....oowsswoo....","...owwwsswwwo...","..owwwwwwwwwwo..",".owwwwwwwwwwwwo.",".owwkwwwwwwkwwo.",".owwkwwwwwwkwwo.","obwpwwwkkwwwpwbo","obwwwwwwwwwwwwbo","obswwwwwwwwwwsbo",".osswwwwwwwwsso.","..oossssssssoo..","...ff......ff..."],pal:{}}};
+const HOMES=[['Malaysia','lemak'],['Japan','toro'],['Somewhere else','bao']];
+const fc={};
+function frames(id){if(fc[id])return fc[id];const p=PETS[id],rows=p.rows;
+  const eyes=rows.map((r,i)=>r.includes('k')?i:-1).filter(i=>i>=0).slice(0,2);
+  const shut=rows.map((r,i)=>i===eyes[0]?r.replace(/k/g,(m,j)=>r[j-1]==='o'?r[j+1]:r[j-1]):i===eyes[1]?r.replace(/k/g,'o'):r);
+  const fi=rows.findIndex(r=>r.includes('ff'));const step=rows.map((r,i)=>i===fi?('.'+r.slice(0,7)+r.slice(9)+'.'):r);
+  return fc[id]={idle:rows,shut,step,pal:{...PX,...p.pal}}}
+function spr(x,rows,ox,oy,s,pal){rows.forEach((r,y)=>{for(let i=0;i<r.length;i++){const c=r[i];if(c==='.')continue;x.fillStyle=pal[c]||'#f0f';x.fillRect(ox+i*s,oy+y*s,s,s)}})}
+function mini(cv,id){const x=cv.getContext('2d');x.clearRect(0,0,20,16);const F=frames(id);spr(x,F.idle,2,1,1,F.pal)}
+
+/* ---------- XP & mood ---------- */
+const KINDS={food:['Ate something new',100],place:['Went somewhere new',120],act:['Tried an activity',80],people:['Met people',80]};
+const LV=500;
+const xpOf=e=>KINDS[e.kind][1]+(e.friends?50:0)+(e.quest?30:0);
+const totalXP=()=>S.entries.reduce((s,e)=>s+xpOf(e),0);
+const last=()=>S.entries.reduce((m,e)=>Math.max(m,e.t),0);
+function mood(){if(S.rest)return'nap';if(!S.entries.length)return'new';const d=(now()-last())/DAY;return d<1?'glow':d<3?'happy':d<7?'bored':'restless'}
+const MOOD={new:['EXCITED','Hi! I just hatched. Take me somewhere new?'],glow:['GLOWING','{n} is buzzing after your last adventure.'],happy:['HAPPY','{n} is content and ready for the next thing.'],bored:['BORED','{n} keeps staring out the window. A small side quest would help.'],restless:['RESTLESS','{n} is packed and waiting by the door. Anything new counts, even a new street.'],nap:['RESTING','Rest mode is on. {n} is napping and its mood is paused.']};
+const weekCount=()=>S.entries.filter(e=>now()-e.t<7*DAY).length;
+
+/* ---------- side quests ---------- */
+const QUESTS=[['food','Eat somewhere new','Try a stall or café you have never been to.'],['place','Walk a new street','Take a street you have never walked, even near home.'],['place','Catch a sunrise or sunset','Watch it from somewhere you have never watched it.'],['people','Teh tarik with a friend','Ask someone you have not seen in a while.'],['act','Night market crawl','Try two things you have never eaten at a pasar malam.'],['act','Free museum or gallery','Find one near you and spend 30 minutes inside.'],['place','Different way home','Take a new route and spot one thing you never noticed.'],['food','Best roti canai nearby','Try a mamak you have not been to and rate it.']];
+const qToday=()=>QUESTS[Math.floor(now()/DAY)%QUESTS.length];
+
+/* ---------- UI ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastT;function toastMsg(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,1700)}
+function ago(t){const d=Math.floor((now()-t)/DAY);return d<=0?'today':d===1?'yesterday':d+' days ago'}
+function render(){const p=PETS[S.starter]||PETS.bao,xp=totalXP(),lv=Math.floor(xp/LV)+1,m=mood();
+  $('lvl').innerHTML=lv+'<small> LV</small>';$('pname').textContent=p.name.toUpperCase();
+  $('mchip').textContent=MOOD[m][0];$('mmsg').textContent=MOOD[m][1].replace('{n}',p.name);
+  $('pet').setAttribute('aria-label',`${p.name}, feeling ${MOOD[m][0].toLowerCase()}`);
+  $('xpnow').textContent=xp.toLocaleString()+' XP';$('xpbar').style.width=(xp%LV)/LV*100+'%';$('xpnext').textContent=(LV-xp%LV)+' to next';
+  const wc=weekCount();$('weektxt').textContent=wc>=3?`${wc} new things. Goal reached!`:`${wc} of 3 new things`;
+  $('dots').innerHTML=[0,1,2].map(i=>`<b class="${i<wc?'on':''}"></b>`).join('');
+  const q=qToday();$('qtitle').textContent=q[1];$('qtext').textContent=q[2];
+  const list=[...S.entries].sort((a,b)=>b.t-a.t);
+  $('entries').innerHTML=list.length?list.slice(0,30).map(e=>`<div class="entry"><div class="thumb" ${e.photo?`style="background-image:url('${e.photo}')"`:''}>${e.photo?'':esc(KINDS[e.kind][0].split(' ').pop().toUpperCase())}</div><div><b>${esc(e.text)}</b><span>${esc(KINDS[e.kind][0])}${e.where?' · '+esc(e.where):''} · ${ago(e.t)} · +${xpOf(e)} XP${e.friends?' · with friends':''}</span></div></div>`).join(''):'<p class="empty">Nothing yet. Tap + after you try something new.</p>';
+  $('rest').checked=S.rest;$('sim').value=S.sim;$('simv').textContent=S.sim;
+  renderStats();renderReelNote()}
+function renderStats(){const days=new Set(S.entries.map(e=>new Date(e.t).toISOString().slice(0,10))).size;
+  const st=[['Days you opened Roamie',S.opens.length],['Days you logged something',days],['New things logged',S.entries.length],['With friends',S.entries.filter(e=>e.friends).length],['Photos',S.entries.filter(e=>e.photo).length],['Reels saved',S.reels]];
+  $('stats').innerHTML=st.map(s=>`<div class="stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('')}
+
+/* tabs */
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');
+  ['home','friends','reel','me'].forEach(t=>$('tab-'+t).hidden=t!==b.dataset.tab);if(b.dataset.tab==='reel'){stopReel();drawReelFrame(0)}window.scrollTo(0,0)}));
+$('settingsBtn').addEventListener('click',()=>document.querySelector('[data-tab=me]').click());
+
+/* ---------- pet animation ---------- */
+const pc=$('pet').getContext('2d');let react=0;
+function petLoop(t){const id=S.starter||'bao',F=frames(id),m=mood();pc.clearRect(0,0,40,34);
+  pc.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--line');pc.fillRect(10,31,20,2);
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let dy=0,dx=0,rows=F.idle;const blink=Math.floor(t/160)%28===0;
+  const r=react&&t-react<1400;
+  if(r){dy=-Math.abs(Math.round(Math.sin((t-react)/120)*4));rows=F.shut}
+  else if(m==='glow'||m==='new'){dy=reduce?0:-Math.abs(Math.round(Math.sin(t/220)*2));if(blink)rows=F.shut}
+  else if(m==='happy'){dy=reduce?0:Math.round(Math.sin(t/500));if(blink)rows=F.shut}
+  else if(m==='bored'){rows=Math.floor(t/2200)%3===0?F.shut:F.idle}
+  else if(m==='restless'){dx=reduce?0:(Math.floor(t/140)%2?1:-1);if(blink)rows=F.shut}
+  else if(m==='nap'){rows=F.shut}
+  spr(pc,rows,4+dx,4+dy+2,2,F.pal);
+  pc.font='8px Silkscreen';pc.fillStyle=F.pal.k;
+  if(m==='bored'&&!r)pc.fillText('...',31,8);
+  if(m==='restless'&&!r){pc.fillStyle='#e0606a';pc.fillRect(36,2,2,5);pc.fillRect(36,8,2,2)}
+  if(m==='nap'){pc.fillText('z',32,9-Math.floor(t/600)%3);}
+  if((m==='glow'||r)&&!reduce){pc.fillStyle='#ffd34d';const k=Math.floor(t/200)%4;[[2,6],[35,4],[34,20],[3,22]].forEach(([x,y],i)=>{if((i+k)%2)pc.fillRect(x,y,2,2)})}
+  if(r){pc.fillStyle='#e0606a';pc.fillRect(18,0,2,2);pc.fillRect(21,0,2,2);pc.fillRect(18,2,5,1);pc.fillRect(19,3,3,1)}
+  requestAnimationFrame(petLoop)}
+requestAnimationFrame(petLoop);
+
+/* ---------- logging ---------- */
+let kind='food',photo=null,questOn=false;
+$('kinds').innerHTML=Object.entries(KINDS).map(([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===kind}">${v[0]}</button>`).join('');
+$('kinds').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;kind=b.dataset.k;$('kinds').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+function openLog(q){questOn=!!q;photo=null;$('photoBox').style.backgroundImage='';$('photoBox').classList.remove('has');$('photoBox').firstChild.textContent='Add a photo (optional)';
+  $('what').value=q?q[1]:'';$('where').value='';$('withf').checked=q?q[0]==='people':false;kind=q?q[0]:'food';
+  $('kinds').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===kind));$('log').showModal();if(!q)$('what').focus()}
+$('plus').addEventListener('click',()=>openLog());
+$('qbtn').addEventListener('click',()=>openLog(qToday()));
+$('cancel').addEventListener('click',()=>$('log').close());
+$('photoBox').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('photo').click()}});
+$('photo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image(),url=URL.createObjectURL(f);
+  img.onload=()=>{const m=480,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    photo=c.toDataURL('image/jpeg',.72);URL.revokeObjectURL(url);$('photoBox').style.backgroundImage=`url('${photo}')`;$('photoBox').classList.add('has')};
+  img.onerror=()=>toastMsg('Could not read that photo');img.src=url});
+$('logForm').addEventListener('submit',e=>{e.preventDefault();const text=$('what').value.trim();if(!text){$('what').focus();return}
+  const en={id:Math.random().toString(36).slice(2),t:now(),kind,text,where:$('where').value.trim(),friends:$('withf').checked,photo,quest:questOn};
+  S.entries.push(en);save();$('log').close();document.querySelector('[data-tab=home]').click();react=performance.now();render();toastMsg('+'+xpOf(en)+' XP')});
+
+/* ---------- friends (sample) ---------- */
+const FRIENDS=[{n:'Aina',pet:'lemak',m:'Glowing',t:'2h ago',p:'Found a hidden kopitiam behind the market. The kaya toast is unreal.',x:150},{n:'Kenji',pet:'toro',m:'Happy',t:'yesterday',p:'First time at Batu Caves at sunrise. 272 steps, zero regrets.',x:120},{n:'Sam',pet:'bao',m:'Bored',t:'5 days ago',p:'Board game night at a new café in Bangsar with the gang.',x:130}];
+function renderFriends(){$('friends').innerHTML=FRIENDS.map((f,i)=>`<div class="friend"><canvas width="20" height="16" data-f="${f.pet}" aria-label="${f.n}'s pet"></canvas><div><b>${f.n} <span class="meta">· ${f.m} ${PETS[f.pet].name}</span></b><p>${esc(f.p)}</p><div class="row" style="align-items:center"><span class="meta">${f.t} · +${f.x} XP</span><button class="cheer" data-c="${i}" aria-pressed="${S.cheers.includes(i)}">${S.cheers.includes(i)?'Cheered':'Cheer'}</button></div></div></div>`).join('');
+  $('friends').querySelectorAll('canvas[data-f]').forEach(c=>mini(c,c.dataset.f))}
+$('friends').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const i=+b.dataset.c;S.cheers=S.cheers.includes(i)?S.cheers.filter(x=>x!==i):[...S.cheers,i];save();renderFriends()});
+
+/* ---------- reel ---------- */
+const rc=$('reel'),rx=rc.getContext('2d');rx.imageSmoothingEnabled=false;const RW=270,RH=480;
+const imgCache={};function imgOf(src){if(!src)return null;if(!imgCache[src]){const i=new Image();i.src=src;imgCache[src]=i}return imgCache[src].complete?imgCache[src]:null}
+const SKY=[[0,'#2a2c40','#3b3555'],[6,'#f2c9a8','#f6e2c8'],[9,'#c9dbe6','#eef0e6'],[17,'#e7a982','#f3d3b0'],[19.5,'#3a3d5a','#6a5a7a'],[21,'#22243a','#33354a']];
+function skyAt(h){let s=SKY[0];for(const k of SKY)if(h>=k[0])s=k;return s}
+let FR=null;const reelPet=()=>FR?FR.starter:(S.starter||'bao');
+function weekEntries(){if(FR)return FR.entries.slice().sort((a,b)=>a.t-b.t).slice(-8);return S.entries.filter(e=>now()-e.t<7*DAY).sort((a,b)=>a.t-b.t).slice(-8)}
+const SCENE=2600,TITLE=2200,END=2800;
+function reelLength(n){return TITLE+n*SCENE+END}
+function txt(s,x,y,size,col,al){rx.font=`700 ${size}px Silkscreen, monospace`;rx.textAlign=al||'left';rx.fillStyle=col;rx.fillText(s,x,y)}
+function wrap(s,x,y,w,size,col,lh){rx.font=`${size}px Rubik, sans-serif`;rx.fillStyle=col;rx.textAlign='left';const words=s.split(' ');let line='',yy=y,n=0;for(const wd of words){const t=line?line+' '+wd:wd;if(rx.measureText(t).width>w&&line){rx.fillText(line,x,yy);line=wd;yy+=lh;if(++n>=2){line+='…';break}}else line=t}rx.fillText(line,x,yy)}
+function ground(h){const night=h>=19.5||h<6;rx.fillStyle=night?'#4a5a48':'#8FA986';rx.fillRect(0,RH-70,RW,70);rx.fillStyle=night?'#3a4838':'#728A6A';rx.fillRect(0,RH-70,RW,6)}
+function petAt(x,y,t,hop){const F=frames(reelPet());const b=hop?-Math.abs(Math.round(Math.sin(t/130)*6)):0;spr(rx,Math.floor(t/250)%2?F.step:F.idle,x,y+b,3,F.pal)}
+function box(x,y,w,h){rx.fillStyle='#FFFAF2';rx.fillRect(x,y,w,h);rx.strokeStyle='#44302A';rx.lineWidth=4;rx.strokeRect(x+2,y+2,w-4,h-4)}
+function drawReelFrame(t){const es=weekEntries(),pet=PETS[reelPet()];rx.clearRect(0,0,RW,RH);
+  if(!es.length){const s=skyAt(13);const g=rx.createLinearGradient(0,0,0,RH);g.addColorStop(0,s[1]);g.addColorStop(1,s[2]);rx.fillStyle=g;rx.fillRect(0,0,RW,RH);ground(13);box(24,120,222,130);txt('NO REEL YET',RW/2,165,16,'#44302A','center');wrap('Log something new this week and your reel builds itself.',44,195,182,13,'#6E5344',18);petAt(111,RH-120,t,false);return}
+  const total=reelLength(es.length);t=Math.min(t,total-1);
+  let h=13,phase='title',i=-1,lt=t;
+  if(t<TITLE){phase='title'}else if(t<TITLE+es.length*SCENE){phase='scene';i=Math.floor((t-TITLE)/SCENE);lt=(t-TITLE)%SCENE;h=new Date(es[i].t).getHours()+new Date(es[i].t).getMinutes()/60}else{phase='end';lt=t-TITLE-es.length*SCENE;h=18.2}
+  const s=skyAt(h);const g=rx.createLinearGradient(0,0,0,RH);g.addColorStop(0,s[1]);g.addColorStop(1,s[2]);rx.fillStyle=g;rx.fillRect(0,0,RW,RH);
+  const night=h>=19.5||h<6;if(night){rx.fillStyle='#fff6d8';for(let k=0;k<22;k++){const sx=(k*53)%RW,sy=(k*37)%220;if((k+Math.floor(t/400))%5)rx.fillRect(sx,sy,2,2)}}
+  ground(h);
+  if(phase==='title'){box(20,96,230,150);if(FR){const n=FR.name.toUpperCase()+"'S WEEK";txt(n,RW/2,140,n.length>11?14:18,'#44302A','center')}else txt('MY WEEK',RW/2,140,22,'#44302A','center');txt('WITH '+pet.name.toUpperCase(),RW/2,170,14,'#8E4A2E','center');const a=new Date(now()-6*DAY),b=new Date(now());const f=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});txt(`${f(a)} - ${f(b)}`.toUpperCase(),RW/2,200,10,'#7A5E4E','center');txt(es.length+' NEW THINGS',RW/2,226,10,'#7A5E4E','center');petAt(111,RH-118,t,true);return}
+  if(phase==='scene'){const e=es[i];const slide=Math.min(1,lt/300);const x0=Math.round((1-slide)*RW);
+    box(18+x0,40,234,234);const im=imgOf(e.photo);
+    if(im){const sz=Math.min(im.width,im.height);rx.imageSmoothingEnabled=true;rx.drawImage(im,(im.width-sz)/2,(im.height-sz)/2,sz,sz,26+x0,48,218,218);rx.imageSmoothingEnabled=false}
+    else{rx.fillStyle='#F1E3CC';rx.fillRect(26+x0,48,218,218);txt(KINDS[e.kind][0].toUpperCase(),RW/2+x0,160,11,'#8E4A2E','center')}
+    box(18+x0,284,234,92);txt(KINDS[e.kind][0].toUpperCase(),32+x0,306,9,'#8E4A2E');wrap(e.text,32+x0,326,206,14,'#44302A',18);
+    txt('+'+xpOf(e)+' XP'+(e.friends?' · WITH FRIENDS':''),32+x0,366,9,'#C98F4E');
+    const walk=Math.round(-50+(lt/SCENE)*(RW+20));petAt(Math.min(walk,RW-70),RH-118,t,lt%900<300);return}
+  box(20,90,230,190);txt(String(es.length),RW/2,150,40,'#44302A','center');txt('NEW THINGS',RW/2,178,14,'#8E4A2E','center');
+  const xp=es.reduce((a,e)=>a+xpOf(e),0);txt('+'+xp+' XP THIS WEEK',RW/2,208,11,'#7A5E4E','center');const fr=es.filter(e=>e.friends).length;if(fr)txt(fr+' WITH FRIENDS',RW/2,230,10,'#7A5E4E','center');txt('MADE WITH ROAMIE',RW/2,262,9,'#C98F4E','center');
+  petAt(111,RH-124,t,Math.floor(lt/600)%2===0)}
+let playing=false,t0=0,raf=0,onEnd=null;
+function stopReel(){playing=false;cancelAnimationFrame(raf);$('playBtn').textContent='Play'}
+function frame(ts){if(!playing)return;const t=ts-t0,es=weekEntries(),L=reelLength(es.length);drawReelFrame(t);if(t>=L){stopReel();const f=onEnd;onEnd=null;f&&f();return}raf=requestAnimationFrame(frame)}
+function playReel(cb){if(!weekEntries().length){toastMsg('Log something first');return}stopReel();onEnd=cb||null;playing=true;t0=performance.now();$('playBtn').textContent='Stop';raf=requestAnimationFrame(frame)}
+$('playBtn').addEventListener('click',()=>playing?stopReel():playReel());
+function renderReelNote(){const n=weekEntries().length;$('reelH').textContent=FR?FR.name+"'s week":'Your week as a reel';$('frExit').hidden=!FR;$('frCard').hidden=!!FR;$('reelnote').textContent=FR?`Reel for ${FR.name}: ${n} moment${n>1?'s':''}. Save it, then send it with no ask to post.`:n?`${n} new thing${n>1?'s':''} from the last 7 days. Save it as a video to keep or post anywhere.`:'Your reel builds itself from the last 7 days.';$('saveBtn').disabled=!n}
+let dl=null;try{window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{})}catch(e){}
+async function deliver(blob,name){const file=new File([blob],name,{type:blob.type});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'My week with Roamie'});return true}}catch(e){if(e.name==='AbortError')return false}
+  if(dl){try{await dl.save({filename:name,data:blob});return true}catch(e){}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4e3);return true}catch(e){return false}}
+$('saveBtn').addEventListener('click',async()=>{if(!weekEntries().length)return;const b=$('saveBtn');
+  const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];const mt=window.MediaRecorder&&types.find(t=>MediaRecorder.isTypeSupported(t));
+  if(!mt||!rc.captureStream){rc.toBlob(async bl=>{if(bl&&await deliver(bl,reelFile('png'))){countReel();save();render()}},'image/png');return}
+  b.disabled=true;b.textContent='Recording…';const chunks=[];const rec=new MediaRecorder(rc.captureStream(30),{mimeType:mt,videoBitsPerSecond:2.5e6});
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  rec.onstop=async()=>{b.disabled=false;b.textContent='Save & share';const blob=new Blob(chunks,{type:mt.split(';')[0]});const ok=await deliver(blob,reelFile(mt.startsWith('video/mp4')?'mp4':'webm'));if(ok){countReel();save();render();toastMsg('Reel saved')}};
+  rec.start();playReel(()=>setTimeout(()=>rec.stop(),200))});
+
+const reelFile=ext=>FR?`roamie-${FR.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-week.${ext}`:`roamie-week.${ext}`;
+function countReel(){if(FR)S.friendReels=(S.friendReels||0)+1;else S.reels++}
+
+/* ---------- friend reel (reel test) ---------- */
+function shrink(f,cb){const img=new Image(),url=URL.createObjectURL(f);img.onload=()=>{const m=480,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.72))};img.onerror=()=>toastMsg('Could not read that photo');img.src=url}
+const FRT=[['Early',9],['Midday',14],['Sunset',18.3],['Night',21]];
+function frRow(){if($('frRows').children.length>=8){toastMsg('8 moments is the most');return}
+  const days=[...Array(7)].map((_,d)=>d===0?'Today':d===1?'Yesterday':new Date(now()-d*DAY).toLocaleDateString('en-GB',{weekday:'short'}));
+  const r=document.createElement('div');r.className='frrow';
+  r.innerHTML=`<label class="frph"><input type="file" accept="image/*" hidden><span>+ Photo</span></label><div style="display:grid;gap:6px"><input type="text" class="frt" maxlength="60" placeholder="What they did" aria-label="What they did"><div class="frsel"><select class="frk" aria-label="Kind">${Object.keys(KINDS).map(k=>`<option value="${k}">${{food:'Food',place:'Place',act:'Activity',people:'People'}[k]}</option>`).join('')}</select><select class="frd" aria-label="Day">${days.map((n,d)=>`<option value="${d}">${n}</option>`).join('')}</select><select class="frh" aria-label="Time">${FRT.map(t=>`<option value="${t[1]}">${t[0]}</option>`).join('')}</select></div></div>`;
+  const ph=r.querySelector('.frph');r.querySelector('input[type=file]').addEventListener('change',e=>{const f=e.target.files[0];if(f)shrink(f,u=>{r.dataset.photo=u;ph.style.backgroundImage=`url('${u}')`;ph.classList.add('has')})});
+  $('frRows').appendChild(r)}
+$('frOpen').addEventListener('click',()=>{$('frPet').innerHTML=Object.keys(PETS).map(k=>`<option value="${k}">${PETS[k].name}</option>`).join('');$('frPet').value=S.starter||'lemak';$('frName').value='';$('frRows').innerHTML='';for(let i=0;i<4;i++)frRow();$('frDlg').showModal()});
+$('frAdd').addEventListener('click',frRow);
+$('frCancel').addEventListener('click',()=>$('frDlg').close());
+$('frForm').addEventListener('submit',e=>{e.preventDefault();const name=$('frName').value.trim();if(!name){$('frName').focus();return}
+  const entries=[...$('frRows').children].map(r=>{const text=r.querySelector('.frt').value.trim(),photo=r.dataset.photo||null;if(!text&&!photo)return null;const kind=r.querySelector('.frk').value,d=+r.querySelector('.frd').value,h=+r.querySelector('.frh').value;const b=new Date(now()-d*DAY);b.setHours(Math.floor(h),Math.round(h%1*60),0,0);return{id:Math.random().toString(36).slice(2),t:b.getTime(),kind,text:text||KINDS[kind][0],where:'',friends:false,photo}}).filter(Boolean);
+  if(!entries.length){toastMsg('Add at least one photo or line');return}
+  FR={name,starter:$('frPet').value,entries};$('frDlg').close();document.querySelector('[data-tab=reel]').click();renderReelNote()});
+$('frExit').addEventListener('click',()=>{FR=null;stopReel();drawReelFrame(0);renderReelNote()});
+
+/* ---------- settings ---------- */
+$('rest').addEventListener('change',e=>{S.rest=e.target.checked;save();render()});
+$('sim').addEventListener('input',e=>{S.sim=+e.target.value;$('simv').textContent=S.sim;save();render()});
+$('copyStats').addEventListener('click',async()=>{const days=new Set(S.entries.map(e=>new Date(e.t).toISOString().slice(0,10))).size;
+  const d0=Date.parse(S.opens[0]),wk2=S.entries.filter(e=>e.t>=d0+7*DAY&&e.t<d0+14*DAY),wk2d=new Set(wk2.map(e=>new Date(e.t).toISOString().slice(0,10))).size;
+  const t=`Roamie test stats\nCountry: ${S.home}\nStarter: ${PETS[S.starter]?.name}\nFirst opened: ${S.opens[0]}\nDays opened: ${S.opens.length}\nDays with a log: ${days}\nWeek 2 (days 8-14): ${wk2.length} logged on ${wk2d} days\nPhotos: ${S.entries.filter(e=>e.photo).length}\nNew things logged: ${S.entries.length}\nWith friends: ${S.entries.filter(e=>e.friends).length}\nReels saved: ${S.reels}\nKinds: ${Object.keys(KINDS).map(k=>k+' '+S.entries.filter(e=>e.kind===k).length).join(', ')}`;
+  try{await navigator.clipboard.writeText(t);toastMsg('Copied')}catch(e){prompt('Copy this and send it to the Roamie team:',t)}});
+$('sample').addEventListener('click',()=>{const base=now();const mk=(d,h,kind,text,where,friends)=>({id:Math.random().toString(36).slice(2),t:base-d*DAY-((base/36e5)%24-h)*36e5,kind,text,where,friends,photo:null});
+  S.entries.push(mk(5,8,'food','Nasi lemak at a stall I had never tried','Kampung Baru',false),mk(4,18.2,'place','Sunset from a new rooftop','Bukit Bintang',true),mk(2,21,'act','Night market crawl, tried apam balik','Taman Connaught',true),mk(1,10,'people','Teh tarik with a friend I had not seen in a year','Mamak in PJ',true));save();render();toastMsg('Sample week added')});
+$('wipe').addEventListener('click',()=>{if(!confirm('Delete everything on this device and start over?'))return;S={home:null,starter:null,entries:[],rest:false,sim:0,reels:0,opens:[today()],cheers:[]};save();render();onboard()});
+$('changePet').addEventListener('click',onboard);
+
+/* ---------- onboarding ---------- */
+let pick=null,home=null;
+function onboard(){$('onb').hidden=false;home=S.home||'Malaysia';pick=S.starter||HOMES.find(h=>h[0]===home)[1];drawOnb()}
+function drawOnb(){$('homes').innerHTML=HOMES.map(h=>`<button type="button" data-h="${h[0]}" aria-pressed="${h[0]===home}">${h[0]}</button>`).join('');
+  const d=HOMES.find(h=>h[0]===home)[1];$('homehint').textContent=d!=='bao'?`People from ${home} start with ${PETS[d].name}. Not your dish? Pick any starter.`:'No national dish on our list yet, so Bao is your default. You can pick any starter.';
+  $('starters').innerHTML=Object.entries(PETS).map(([id,p])=>`<button type="button" class="starter" data-s="${id}" aria-pressed="${id===pick}"><canvas width="20" height="16" data-p="${id}" aria-hidden="true"></canvas><b>${p.name}</b><span>${p.desc}</span></button>`).join('');
+  $('starters').querySelectorAll('canvas[data-p]').forEach(c=>mini(c,c.dataset.p))}
+$('homes').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;home=b.dataset.h;pick=HOMES.find(h=>h[0]===home)[1];drawOnb()});
+$('starters').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;pick=b.dataset.s;drawOnb()});
+$('startBtn').addEventListener('click',()=>{S.home=home;S.starter=pick;save();$('onb').hidden=true;render();react=performance.now();toastMsg(`Hi, I'm ${PETS[pick].name}!`)});
+
+renderFriends();render();if(!S.starter)onboard();
+document.fonts&&document.fonts.ready.then(()=>{render();drawReelFrame(0)});
+})();
+</script>
+</body>
+</html>
