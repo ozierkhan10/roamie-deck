@@ -67,7 +67,7 @@ dialog::backdrop{background:rgba(30,22,18,.55)}
 .sheet{padding:18px;display:grid;gap:14px}
 .sheet h2{margin:0}
 label.f{display:grid;gap:6px;font-weight:500;font-size:14px}
-input[type=text],textarea{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--field);padding:10px 12px;width:100%}
+input[type=text],input[type=search],textarea{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--field);padding:10px 12px;width:100%}
 textarea{min-height:72px;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--field);padding:0 14px;cursor:pointer;font-size:14px}
@@ -99,6 +99,20 @@ canvas.reel{width:min(300px,80vw);aspect-ratio:9/16;border-radius:22px;border:3p
 .stat b{display:block;font:700 22px Silkscreen,monospace}
 .stat span{font-size:12px;color:var(--soft)}
 details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.combo{position:relative}
+.combo input{padding-left:40px;-webkit-appearance:none;appearance:none;background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%236E5344' stroke-width='2.5'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") 12px center no-repeat}
+.clist{list-style:none;margin:6px 0 0;padding:4px;max-height:230px;overflow:auto;border:2px solid var(--line);border-radius:14px;background:var(--field)}
+.clist li{min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:10px;cursor:pointer;font-size:15px}
+.clist li[aria-selected=true],.clist li:hover{background:var(--hi)}
+.clist li.none{color:var(--soft);cursor:default;background:none}
+.clist li small{margin-left:auto;font:700 10px Silkscreen,monospace;color:var(--accs)}
+.starters.two{grid-template-columns:repeat(2,1fr)}.starters.one{grid-template-columns:1fr;max-width:160px;margin:0 auto}
+.shop{display:grid;gap:10px}
+.shopi{display:grid;grid-template-columns:56px 1fr auto;gap:10px;align-items:center;border:2px solid var(--line);border-radius:16px;background:var(--field);padding:8px 10px}
+.shopi canvas{width:56px;aspect-ratio:20/16;image-rendering:pixelated}
+.shopi b{display:block;font:700 12px Silkscreen,monospace}.shopi span{font-size:12px;color:var(--soft)}
+.shopi .btn{min-height:40px;padding:0 12px;font-size:12px}
+.gtoast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);white-space:nowrap;background:var(--card);border:2px solid var(--line);padding:6px 14px;border-radius:12px;font:700 14px Silkscreen,monospace;color:var(--accs);opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 .onb{position:fixed;inset:0;background:var(--page);overflow:auto;z-index:5}
 .onb .app{padding-bottom:40px}
 .onb h1{font:700 34px Silkscreen,monospace;margin:18px 0 6px}
@@ -175,7 +189,14 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <div class="card">
 <h2>Pet</h2>
 <label class="sw"><input type="checkbox" id="rest"> Rest mode: your pet naps and its mood stays put while you're sick, busy or away</label>
-<button class="btn ghost wide" id="changePet" style="margin-top:8px">Change starter pet</button>
+<div class="tag" style="margin-top:10px">YOUR PETS · TAP TO SWITCH</div>
+<div class="starters" id="myPets" style="margin-top:8px"></div>
+<button class="btn ghost wide" id="changePet" style="margin-top:12px">Change country</button>
+</div>
+<div class="card">
+<h2>Pet shop</h2>
+<p class="note" style="margin-bottom:12px">Starter pets from other countries. In the app they cost $1.99; in this test they're free.</p>
+<div class="shop" id="shop"></div>
 </div>
 <div class="card">
 <details><summary>Demo tools (for pitching)</summary>
@@ -204,13 +225,14 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <div class="row"><button class="btn ghost" type="button" id="cancel">Cancel</button><button class="btn" type="submit" id="saveEntry">Log it</button></div>
 </form></dialog>
 
+<div class="gtoast" id="gtoast" role="status"></div>
 <div class="onb" id="onb" hidden><div class="app">
 <h1>Roamie</h1>
 <p class="lede">A pocket pet that grows when you go out and try new things. It starts as a dish from home.</p>
 <div class="card">
 <h2>Where are you from?</h2>
-<div class="chips" id="homes"></div>
-<p class="note" id="homehint" style="margin:12px 0"></p>
+<div class="combo"><input type="search" id="homeQ" placeholder="Search or pick your country" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="homeList" aria-autocomplete="list" aria-label="Your country"><ul class="clist" id="homeList" role="listbox" hidden></ul></div>
+<p class="note" id="homehint" style="margin:12px 0"></p><div class="tag" id="pickTag">PICK YOUR STARTER</div>
 <div class="starters" id="starters"></div>
 </div>
 <button class="btn wide" id="startBtn">Let's go out</button>
@@ -223,7 +245,7 @@ const KEY='roamie-proto-v1';let mem=null;
 const load=()=>{try{const v=localStorage.getItem(KEY);return v?JSON.parse(v):null}catch(e){return mem}};
 const save=()=>{const d=JSON.stringify(S);try{localStorage.setItem(KEY,d)}catch(e){mem=JSON.parse(d);if(/quota/i.test(e.name+e.message))toastMsg('Storage full')}};
 const DAY=864e5;
-let S=Object.assign({home:null,starter:null,entries:[],rest:false,sim:0,reels:0,opens:[],cheers:[]},load()||{});
+let S=Object.assign({home:null,starter:null,owned:[],entries:[],rest:false,sim:0,reels:0,opens:[],cheers:[]},load()||{});
 const now=()=>Date.now()+S.sim*DAY;
 const today=()=>new Date(now()).toISOString().slice(0,10);
 if(!S.opens.includes(today())){S.opens.push(today());save()}
@@ -237,7 +259,14 @@ const PETS={
 lemak:{name:'Lemak',home:'Malaysia',desc:'Nasi lemak packet',rows:[".......oo.......","......occo......",".....occcco.....","....occcccco....","...occcccccco...","..occkcccckcco..","..occkcccckcco..",".occpcckkccpcco.",".occcccccccccco.","ogtgtgtgtgtgtgto",".oggggggggggggo.","..oooooooooooo..","...ff......ff..."],pal:{c:'#d9b48a',g:'#5E8F4A',t:'#8DBA6C'}},
 toro:{name:'Toro',home:'Japan',desc:'Tuna sushi',rows:["................","................","..oooooooooooo..",".oqqWqqqqWqqqqo.",".oqqqWqqqqWqqqo.",".owwwwwwwwwwwwo.",".owwkwwwwwwkwwo.",".owwkwwwwwwkwwo.",".owpwwwkkwwwpwo.",".oswwwwwwwwwwso.","..oooooooooooo..","...ff......ff...","................"],pal:{q:'#e07a6a',W:'#f4b3a3'}},
 bao:{name:'Bao',home:null,desc:'Steamed bun',rows:["......oooo......","....oowsswoo....","...owwwsswwwo...","..owwwwwwwwwwo..",".owwwwwwwwwwwwo.",".owwkwwwwwwkwwo.",".owwkwwwwwwkwwo.","obwpwwwkkwwwpwbo","obwwwwwwwwwwwwbo","obswwwwwwwwwwsbo",".osswwwwwwwwsso.","..oossssssssoo..","...ff......ff..."],pal:{}}};
-const HOMES=[['Malaysia','lemak'],['Japan','toro'],['Somewhere else','bao']];
+const DISH={MY:'lemak',JP:'toro'};
+const CC='AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI KH CM CA CV CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG KP MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW'.split(' ');
+let DN=null;try{DN=new Intl.DisplayNames(['en'],{type:'region'})}catch(e){}
+const COUNTRIES=CC.map(c=>({c,n:DN?DN.of(c):c})).sort((a,b)=>a.n.localeCompare(b.n));
+const byName=n=>COUNTRIES.find(x=>x.n===n);
+const dishOf=n=>{const x=byName(n);return x&&DISH[x.c]||null};
+const petHome=id=>{const c=Object.keys(DISH).find(k=>DISH[k]===id);return c?(DN?DN.of(c):c):null};
+const myPets=()=>[...new Set(['bao',dishOf(S.home),...(S.owned||[])].filter(Boolean))].filter(id=>PETS[id]);
 const fc={};
 function frames(id){if(fc[id])return fc[id];const p=PETS[id],rows=p.rows;
   const eyes=rows.map((r,i)=>r.includes('k')?i:-1).filter(i=>i>=0).slice(0,2);
@@ -264,9 +293,9 @@ const qToday=()=>QUESTS[Math.floor(now()/DAY)%QUESTS.length];
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let toastT;function toastMsg(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,1700)}
+let toastT;function toastMsg(t){const el=$('tab-home').hidden?$('gtoast'):$('toast');['toast','gtoast'].forEach(i=>$(i).style.opacity=0);el.textContent=t;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,1700)}
 function ago(t){const d=Math.floor((now()-t)/DAY);return d<=0?'today':d===1?'yesterday':d+' days ago'}
-function render(){const p=PETS[S.starter]||PETS.bao,xp=totalXP(),lv=Math.floor(xp/LV)+1,m=mood();
+function render(){renderPets&&renderPets();const p=PETS[S.starter]||PETS.bao,xp=totalXP(),lv=Math.floor(xp/LV)+1,m=mood();
   $('lvl').innerHTML=lv+'<small> LV</small>';$('pname').textContent=p.name.toUpperCase();
   $('mchip').textContent=MOOD[m][0];$('mmsg').textContent=MOOD[m][1].replace('{n}',p.name);
   $('pet').setAttribute('aria-label',`${p.name}, feeling ${MOOD[m][0].toLowerCase()}`);
@@ -417,19 +446,44 @@ $('copyStats').addEventListener('click',async()=>{const days=new Set(S.entries.m
   try{await navigator.clipboard.writeText(t);toastMsg('Copied')}catch(e){prompt('Copy this and send it to the Roamie team:',t)}});
 $('sample').addEventListener('click',()=>{const base=now();const mk=(d,h,kind,text,where,friends)=>({id:Math.random().toString(36).slice(2),t:base-d*DAY-((base/36e5)%24-h)*36e5,kind,text,where,friends,photo:null});
   S.entries.push(mk(5,8,'food','Nasi lemak at a stall I had never tried','Kampung Baru',false),mk(4,18.2,'place','Sunset from a new rooftop','Bukit Bintang',true),mk(2,21,'act','Night market crawl, tried apam balik','Taman Connaught',true),mk(1,10,'people','Teh tarik with a friend I had not seen in a year','Mamak in PJ',true));save();render();toastMsg('Sample week added')});
-$('wipe').addEventListener('click',()=>{if(!confirm('Delete everything on this device and start over?'))return;S={home:null,starter:null,entries:[],rest:false,sim:0,reels:0,opens:[today()],cheers:[]};save();render();onboard()});
+$('wipe').addEventListener('click',()=>{if(!confirm('Delete everything on this device and start over?'))return;S={home:null,starter:null,owned:[],entries:[],rest:false,sim:0,reels:0,opens:[today()],cheers:[]};save();render();onboard()});
 $('changePet').addEventListener('click',onboard);
 
 /* ---------- onboarding ---------- */
 let pick=null,home=null;
-function onboard(){$('onb').hidden=false;home=S.home||'Malaysia';pick=S.starter||HOMES.find(h=>h[0]===home)[1];drawOnb()}
-function drawOnb(){$('homes').innerHTML=HOMES.map(h=>`<button type="button" data-h="${h[0]}" aria-pressed="${h[0]===home}">${h[0]}</button>`).join('');
-  const d=HOMES.find(h=>h[0]===home)[1];$('homehint').textContent=d!=='bao'?`People from ${home} start with ${PETS[d].name}. Not your dish? Pick any starter.`:'No national dish on our list yet, so Bao is your default. You can pick any starter.';
-  $('starters').innerHTML=Object.entries(PETS).map(([id,p])=>`<button type="button" class="starter" data-s="${id}" aria-pressed="${id===pick}"><canvas width="20" height="16" data-p="${id}" aria-hidden="true"></canvas><b>${p.name}</b><span>${p.desc}</span></button>`).join('');
+function guessHome(){try{const r=(navigator.languages||[navigator.language]).map(l=>new Intl.Locale(l).region).find(Boolean);const x=r&&COUNTRIES.find(c=>c.c===r);if(x)return x.n}catch(e){}return 'Malaysia'}
+function onboard(){$('onb').hidden=false;home=S.home&&byName(S.home)?S.home:guessHome();pick=dishOf(home)||'bao';$('homeQ').value=home;closeList();drawOnb()}
+function drawOnb(){const d=dishOf(home);
+  $('homehint').textContent=!home?'Pick your country to meet your starter.':d?`People from ${home} start with ${PETS[d].name}, or pick Bao. Pets from other countries are in the pet shop.`:`We don't have a dish from ${home} yet, so you start with Bao. Pets from other countries are in the pet shop.`;
+  const ids=home?(d?[d,'bao']:['bao']):[];$('pickTag').hidden=!ids.length;$('startBtn').disabled=!home;
+  $('starters').className='starters '+(ids.length===2?'two':'one');
+  $('starters').innerHTML=ids.map(id=>`<button type="button" class="starter" data-s="${id}" aria-pressed="${id===pick}"><canvas width="20" height="16" data-p="${id}" aria-hidden="true"></canvas><b>${PETS[id].name}</b><span>${PETS[id].desc}</span></button>`).join('');
   $('starters').querySelectorAll('canvas[data-p]').forEach(c=>mini(c,c.dataset.p))}
-$('homes').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;home=b.dataset.h;pick=HOMES.find(h=>h[0]===home)[1];drawOnb()});
+let hi=-1,matches=[];
+function openList(){const q=$('homeQ').value.trim().toLowerCase();matches=COUNTRIES.filter(x=>!q||x.n.toLowerCase().includes(q)||x.c.toLowerCase()===q).sort((a,b)=>q?(b.n.toLowerCase().startsWith(q)-a.n.toLowerCase().startsWith(q)):0);
+  hi=matches.length?0:-1;const L=$('homeList');L.hidden=false;$('homeQ').setAttribute('aria-expanded','true');
+  L.innerHTML=matches.length?matches.map((x,i)=>`<li role="option" id="co${i}" data-n="${esc(x.n)}" aria-selected="${i===hi}">${esc(x.n)}${DISH[x.c]?`<small>${PETS[DISH[x.c]].name}</small>`:''}</li>`).join(''):'<li class="none">No country matches</li>'}
+function closeList(){$('homeList').hidden=true;$('homeQ').setAttribute('aria-expanded','false')}
+function choose(n){home=n;pick=dishOf(n)||'bao';$('homeQ').value=n;closeList();drawOnb()}
+function moveHi(k){const L=$('homeList');if(!matches.length)return;hi=(hi+k+matches.length)%matches.length;L.querySelectorAll('li').forEach((li,i)=>li.setAttribute('aria-selected',i===hi));const el=$('co'+hi);el&&el.scrollIntoView({block:'nearest'});$('homeQ').setAttribute('aria-activedescendant','co'+hi)}
+$('homeQ').addEventListener('focus',()=>{$('homeQ').select();openList()});
+$('homeQ').addEventListener('input',()=>{home=byName($('homeQ').value)?$('homeQ').value:null;openList();drawOnb()});
+$('homeQ').addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if($('homeList').hidden)openList();else moveHi(1)}else if(e.key==='ArrowUp'){e.preventDefault();moveHi(-1)}else if(e.key==='Enter'){e.preventDefault();if(matches[hi])choose(matches[hi].n),$('homeQ').blur()}else if(e.key==='Escape')closeList()});
+$('homeList').addEventListener('mousedown',e=>e.preventDefault());
+$('homeList').addEventListener('click',e=>{const li=e.target.closest('[data-n]');if(li){choose(li.dataset.n);$('homeQ').blur()}});
+$('homeQ').addEventListener('blur',()=>setTimeout(()=>{closeList();if(!home){const x=byName($('homeQ').value)||matches.length===1&&matches[0];if(x)choose(x.n)}},120));
 $('starters').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;pick=b.dataset.s;drawOnb()});
-$('startBtn').addEventListener('click',()=>{S.home=home;S.starter=pick;save();$('onb').hidden=true;render();react=performance.now();toastMsg(`Hi, I'm ${PETS[pick].name}!`)});
+$('startBtn').addEventListener('click',()=>{if(!home)return;S.home=home;S.starter=pick;save();$('onb').hidden=true;render();react=performance.now();toastMsg(`Hi, I'm ${PETS[pick].name}!`)});
+
+/* ---------- my pets + shop ---------- */
+function renderPets(){const mine=myPets();
+  $('myPets').className='starters'+(mine.length===2?' two':mine.length===1?' one':'');
+  $('myPets').innerHTML=mine.map(id=>`<button type="button" class="starter" data-use="${id}" aria-pressed="${id===S.starter}"><canvas width="20" height="16" data-p="${id}" aria-hidden="true"></canvas><b>${PETS[id].name}</b><span>${id===S.starter?'With you now':PETS[id].desc}</span></button>`).join('');
+  const shop=Object.keys(PETS).filter(id=>!mine.includes(id));
+  $('shop').innerHTML=shop.length?shop.map(id=>`<div class="shopi"><canvas width="20" height="16" data-p="${id}" aria-hidden="true"></canvas><div><b>${PETS[id].name}</b><span>${PETS[id].desc} · from ${petHome(id)||'everywhere'}</span></div><button type="button" class="btn" data-buy="${id}">Get · $1.99</button></div>`).join(''):'<p class="note">You have every pet so far. More countries are coming.</p>';
+  document.querySelectorAll('#myPets canvas[data-p],#shop canvas[data-p]').forEach(c=>mini(c,c.dataset.p))}
+$('myPets').addEventListener('click',e=>{const b=e.target.closest('[data-use]');if(!b)return;S.starter=b.dataset.use;save();render();toastMsg(`${PETS[S.starter].name} is with you`)});
+$('shop').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const id=b.dataset.buy;S.owned=[...new Set([...(S.owned||[]),id])];S.starter=id;save();render();toastMsg(`${PETS[id].name} joined you`)});
 
 renderFriends();render();if(!S.starter)onboard();
 document.fonts&&document.fonts.ready.then(()=>{render();drawReelFrame(0)});
