@@ -191,7 +191,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <label class="sw"><input type="checkbox" id="rest"> Rest mode: your pet naps and its mood stays put while you're sick, busy or away</label>
 <div class="tag" style="margin-top:10px">YOUR PETS · TAP TO SWITCH</div>
 <div class="starters" id="myPets" style="margin-top:8px"></div>
-<button class="btn ghost wide" id="changePet" style="margin-top:12px">Change country</button>
+<button class="btn ghost wide" id="changePet" style="margin-top:12px">Change name or country</button>
 </div>
 <div class="card">
 <h2>Pet shop</h2>
@@ -230,6 +230,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <h1>Roamie</h1>
 <p class="lede">A pocket pet that grows when you go out and try new things. It starts as a dish from home.</p>
 <div class="card">
+<label class="f" style="margin-bottom:16px"><h2 style="margin:0">What should we call you?</h2><input type="text" id="nameIn" maxlength="20" autocomplete="given-name" placeholder="Your name or nickname"></label>
 <h2>Where are you from?</h2>
 <div class="combo"><input type="search" id="homeQ" placeholder="Search or pick your country" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="homeList" aria-autocomplete="list" aria-label="Your country"><ul class="clist" id="homeList" role="listbox" hidden></ul></div>
 <p class="note" id="homehint" style="margin:12px 0"></p><div class="tag" id="pickTag">PICK YOUR STARTER</div>
@@ -283,7 +284,7 @@ const xpOf=e=>KINDS[e.kind][1]+(e.friends?50:0)+(e.quest?30:0);
 const totalXP=()=>S.entries.reduce((s,e)=>s+xpOf(e),0);
 const last=()=>S.entries.reduce((m,e)=>Math.max(m,e.t),0);
 function mood(){if(S.rest)return'nap';if(!S.entries.length)return'new';const d=(now()-last())/DAY;return d<1?'glow':d<3?'happy':d<7?'bored':'restless'}
-const MOOD={new:['EXCITED','Hi! I just hatched. Take me somewhere new?'],glow:['GLOWING','{n} is buzzing after your last adventure.'],happy:['HAPPY','{n} is content and ready for the next thing.'],bored:['BORED','{n} keeps staring out the window. A small side quest would help.'],restless:['RESTLESS','{n} is packed and waiting by the door. Anything new counts, even a new street.'],nap:['RESTING','Rest mode is on. {n} is napping and its mood is paused.']};
+const MOOD={new:['EXCITED','Hi{u}! Nice to meet you, my name is {n}. Take me somewhere new?'],glow:['GLOWING','{n} is buzzing after your last adventure.'],happy:['HAPPY','{n} is content and ready for the next thing.'],bored:['BORED','{n} keeps staring out the window. A small side quest would help.'],restless:['RESTLESS','{n} is packed and waiting by the door. Anything new counts, even a new street.'],nap:['RESTING','Rest mode is on. {n} is napping and its mood is paused.']};
 const weekCount=()=>S.entries.filter(e=>now()-e.t<7*DAY).length;
 
 /* ---------- side quests ---------- */
@@ -297,7 +298,7 @@ let toastT;function toastMsg(t){const el=$('tab-home').hidden?$('gtoast'):$('toa
 function ago(t){const d=Math.floor((now()-t)/DAY);return d<=0?'today':d===1?'yesterday':d+' days ago'}
 function render(){renderPets&&renderPets();const p=PETS[S.starter]||PETS.bao,xp=totalXP(),lv=Math.floor(xp/LV)+1,m=mood();
   $('lvl').innerHTML=lv+'<small> LV</small>';$('pname').textContent=p.name.toUpperCase();
-  $('mchip').textContent=MOOD[m][0];$('mmsg').textContent=MOOD[m][1].replace('{n}',p.name);
+  $('mchip').textContent=MOOD[m][0];$('mmsg').textContent=MOOD[m][1].replace('{n}',p.name).replace('{u}',S.name?' '+S.name:'');
   $('pet').setAttribute('aria-label',`${p.name}, feeling ${MOOD[m][0].toLowerCase()}`);
   $('xpnow').textContent=xp.toLocaleString()+' XP';$('xpbar').style.width=(xp%LV)/LV*100+'%';$('xpnext').textContent=(LV-xp%LV)+' to next';
   const wc=weekCount();$('weektxt').textContent=wc>=3?`${wc} new things. Goal reached!`:`${wc} of 3 new things`;
@@ -452,7 +453,7 @@ $('changePet').addEventListener('click',onboard);
 /* ---------- onboarding ---------- */
 let pick=null,home=null;
 function guessHome(){try{const r=(navigator.languages||[navigator.language]).map(l=>new Intl.Locale(l).region).find(Boolean);const x=r&&COUNTRIES.find(c=>c.c===r);if(x)return x.n}catch(e){}return 'Malaysia'}
-function onboard(){$('onb').hidden=false;home=S.home&&byName(S.home)?S.home:guessHome();pick=dishOf(home)||'bao';$('homeQ').value=home;closeList();drawOnb()}
+function onboard(){$('onb').hidden=false;$('nameIn').value=S.name||'';home=S.home&&byName(S.home)?S.home:guessHome();pick=dishOf(home)||'bao';$('homeQ').value=home;closeList();drawOnb()}
 function drawOnb(){const d=dishOf(home);
   $('homehint').textContent=!home?'Pick your country to meet your starter.':d?`People from ${home} start with ${PETS[d].name}, or pick Bao. Pets from other countries are in the pet shop.`:`We don't have a dish from ${home} yet, so you start with Bao. Pets from other countries are in the pet shop.`;
   const ids=home?(d?[d,'bao']:['bao']):[];$('pickTag').hidden=!ids.length;$('startBtn').disabled=!home;
@@ -473,7 +474,7 @@ $('homeList').addEventListener('mousedown',e=>e.preventDefault());
 $('homeList').addEventListener('click',e=>{const li=e.target.closest('[data-n]');if(li){choose(li.dataset.n);$('homeQ').blur()}});
 $('homeQ').addEventListener('blur',()=>setTimeout(()=>{closeList();if(!home){const x=byName($('homeQ').value)||matches.length===1&&matches[0];if(x)choose(x.n)}},120));
 $('starters').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;pick=b.dataset.s;drawOnb()});
-$('startBtn').addEventListener('click',()=>{if(!home)return;S.home=home;S.starter=pick;save();$('onb').hidden=true;render();react=performance.now();toastMsg(`Hi, I'm ${PETS[pick].name}!`)});
+$('startBtn').addEventListener('click',()=>{if(!home)return;S.name=$('nameIn').value.trim();S.home=home;S.starter=pick;save();$('onb').hidden=true;render();react=performance.now();toastMsg(`Hi, I'm ${PETS[pick].name}!`)});
 
 /* ---------- my pets + shop ---------- */
 function renderPets(){const mine=myPets();
