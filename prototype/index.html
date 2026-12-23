@@ -247,6 +247,7 @@ const load=()=>{try{const v=localStorage.getItem(KEY);return v?JSON.parse(v):nul
 const save=()=>{const d=JSON.stringify(S);try{localStorage.setItem(KEY,d)}catch(e){mem=JSON.parse(d);if(/quota/i.test(e.name+e.message))toastMsg('Storage full')}};
 const DAY=864e5;
 let S=Object.assign({home:null,starter:null,owned:[],entries:[],rest:false,sim:0,reels:0,opens:[],cheers:[]},load()||{});
+const firstVisit=!S.met&&!(S.opens.length>1||S.entries.length);if(!firstVisit&&S.starter&&!S.met){S.met=true}
 const now=()=>Date.now()+S.sim*DAY;
 const today=()=>new Date(now()).toISOString().slice(0,10);
 if(!S.opens.includes(today())){S.opens.push(today());save()}
@@ -283,6 +284,9 @@ const LV=500;
 const xpOf=e=>KINDS[e.kind][1]+(e.friends?50:0)+(e.quest?30:0);
 const totalXP=()=>S.entries.reduce((s,e)=>s+xpOf(e),0);
 const last=()=>S.entries.reduce((m,e)=>Math.max(m,e.t),0);
+const BACK=['Hey{u}! Missed you. Where are we off to today?','Hi{u}! I waited by the door all night. Let\'s go somewhere new?','Hey{u}, good to see you again! What should we try today?','Hey{u}! I\'ve got ideas for today. Want to hear them?'];
+const HELLO=['Hey{u}! Missed you!','Hi{u}! You\'re back!','Yay{u}! You\'re here!','Hey{u}! Let\'s go out!'];
+const fillU=t=>t.replace('{u}',S.name?' '+S.name:'');
 function mood(){if(S.rest)return'nap';if(!S.entries.length)return'new';const d=(now()-last())/DAY;return d<1?'glow':d<3?'happy':d<7?'bored':'restless'}
 const MOOD={new:['EXCITED','Hi{u}! Nice to meet you, my name is {n}. Take me somewhere new?'],glow:['GLOWING','{n} is buzzing after your last adventure.'],happy:['HAPPY','{n} is content and ready for the next thing.'],bored:['BORED','{n} keeps staring out the window. A small side quest would help.'],restless:['RESTLESS','{n} is packed and waiting by the door. Anything new counts, even a new street.'],nap:['RESTING','Rest mode is on. {n} is napping and its mood is paused.']};
 const weekCount=()=>S.entries.filter(e=>now()-e.t<7*DAY).length;
@@ -298,7 +302,7 @@ let toastT;function toastMsg(t){const el=$('tab-home').hidden?$('gtoast'):$('toa
 function ago(t){const d=Math.floor((now()-t)/DAY);return d<=0?'today':d===1?'yesterday':d+' days ago'}
 function render(){renderPets&&renderPets();const p=PETS[S.starter]||PETS.bao,xp=totalXP(),lv=Math.floor(xp/LV)+1,m=mood();
   $('lvl').innerHTML=lv+'<small> LV</small>';$('pname').textContent=p.name.toUpperCase();
-  $('mchip').textContent=MOOD[m][0];$('mmsg').textContent=MOOD[m][1].replace('{n}',p.name).replace('{u}',S.name?' '+S.name:'');
+  $('mchip').textContent=MOOD[m][0];const line=m==='new'&&!firstVisit?BACK[Math.floor(now()/DAY)%BACK.length]:MOOD[m][1];$('mmsg').textContent=line.replace('{n}',p.name);$('mmsg').textContent=fillU($('mmsg').textContent);
   $('pet').setAttribute('aria-label',`${p.name}, feeling ${MOOD[m][0].toLowerCase()}`);
   $('xpnow').textContent=xp.toLocaleString()+' XP';$('xpbar').style.width=(xp%LV)/LV*100+'%';$('xpnext').textContent=(LV-xp%LV)+' to next';
   const wc=weekCount();$('weektxt').textContent=wc>=3?`${wc} new things. Goal reached!`:`${wc} of 3 new things`;
@@ -474,7 +478,7 @@ $('homeList').addEventListener('mousedown',e=>e.preventDefault());
 $('homeList').addEventListener('click',e=>{const li=e.target.closest('[data-n]');if(li){choose(li.dataset.n);$('homeQ').blur()}});
 $('homeQ').addEventListener('blur',()=>setTimeout(()=>{closeList();if(!home){const x=byName($('homeQ').value)||matches.length===1&&matches[0];if(x)choose(x.n)}},120));
 $('starters').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;pick=b.dataset.s;drawOnb()});
-$('startBtn').addEventListener('click',()=>{if(!home)return;S.name=$('nameIn').value.trim();S.home=home;S.starter=pick;save();$('onb').hidden=true;render();react=performance.now();toastMsg(`Hi, I'm ${PETS[pick].name}!`)});
+$('startBtn').addEventListener('click',()=>{if(!home)return;S.name=$('nameIn').value.trim();S.met=true;S.home=home;S.starter=pick;save();$('onb').hidden=true;render();react=performance.now();toastMsg(`Hi, I'm ${PETS[pick].name}!`)});
 
 /* ---------- my pets + shop ---------- */
 function renderPets(){const mine=myPets();
@@ -487,6 +491,7 @@ $('myPets').addEventListener('click',e=>{const b=e.target.closest('[data-use]');
 $('shop').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const id=b.dataset.buy;S.owned=[...new Set([...(S.owned||[]),id])];S.starter=id;save();render();toastMsg(`${PETS[id].name} joined you`)});
 
 renderFriends();render();if(!S.starter)onboard();
+else if(!firstVisit)setTimeout(()=>{let n=(S.name||'').split(' ')[0];if(n.length>8)n='';toastMsg(HELLO[Math.floor(now()/DAY)%HELLO.length].replace('{u}',n?' '+n:''));react=performance.now()},700);
 document.fonts&&document.fonts.ready.then(()=>{render();drawReelFrame(0)});
 })();
 </script>
