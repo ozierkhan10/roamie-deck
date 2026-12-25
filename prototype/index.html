@@ -403,6 +403,9 @@ function wrap(s,x,y,w,size,col,lh){rx.font=`${size}px Rubik, sans-serif`;rx.fill
 function ground(h){const night=h>=19.5||h<6;rx.fillStyle=night?'#4a5a48':'#8FA986';rx.fillRect(0,RH-70,RW,70);rx.fillStyle=night?'#3a4838':'#728A6A';rx.fillRect(0,RH-70,RW,6)}
 function petAt(x,y,t,hop){const F=frames(reelPet());const b=hop?-Math.abs(Math.round(Math.sin(t/130)*6)):0;spr(rx,Math.floor(t/250)%2?F.step:F.idle,x,y+b,3,F.pal)}
 function box(x,y,w,h){rx.fillStyle='#FFFAF2';rx.fillRect(x,y,w,h);rx.strokeStyle='#44302A';rx.lineWidth=4;rx.strokeRect(x+2,y+2,w-4,h-4)}
+function photoBg(im,a){const H=RH-70,sc=Math.max(RW/im.width,H/im.height),w=im.width*sc,hh=im.height*sc;
+  rx.save();rx.globalAlpha=a;rx.imageSmoothingEnabled=true;rx.drawImage(im,(RW-w)/2,(H-hh)/2,w,hh);rx.imageSmoothingEnabled=false;
+  const g=rx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(30,22,18,.28)');g.addColorStop(.45,'rgba(30,22,18,0)');g.addColorStop(1,'rgba(30,22,18,.22)');rx.fillStyle=g;rx.fillRect(0,0,RW,H);rx.restore()}
 function drawReelFrame(t){const es=weekEntries(),pet=PETS[reelPet()];rx.clearRect(0,0,RW,RH);
   if(!es.length){const s=skyAt(13);const g=rx.createLinearGradient(0,0,0,RH);g.addColorStop(0,s[1]);g.addColorStop(1,s[2]);rx.fillStyle=g;rx.fillRect(0,0,RW,RH);ground(13);box(24,120,222,130);txt('NO REEL YET',RW/2,165,16,'#44302A','center');wrap('Log something new this week and your reel builds itself.',44,195,182,13,'#6E5344',18);petAt(111,RH-120,t,false);return}
   const total=reelLength(es.length);t=Math.min(t,total-1);
@@ -410,14 +413,16 @@ function drawReelFrame(t){const es=weekEntries(),pet=PETS[reelPet()];rx.clearRec
   if(t<TITLE){phase='title'}else if(t<TITLE+es.length*SCENE){phase='scene';i=Math.floor((t-TITLE)/SCENE);lt=(t-TITLE)%SCENE;h=new Date(es[i].t).getHours()+new Date(es[i].t).getMinutes()/60}else{phase='end';lt=t-TITLE-es.length*SCENE;h=18.2}
   const s=skyAt(h);const g=rx.createLinearGradient(0,0,0,RH);g.addColorStop(0,s[1]);g.addColorStop(1,s[2]);rx.fillStyle=g;rx.fillRect(0,0,RW,RH);
   const night=h>=19.5||h<6;if(night){rx.fillStyle='#fff6d8';for(let k=0;k<22;k++){const sx=(k*53)%RW,sy=(k*37)%220;if((k+Math.floor(t/400))%5)rx.fillRect(sx,sy,2,2)}}
+  const ph=es.filter(e=>e.photo);let bg=null;
+  if(phase==='title')bg=ph[0];else if(phase==='scene')bg=es[i].photo?es[i]:null;else if(ph.length)bg=ph[Math.floor(lt/1100)%ph.length];
+  const bim=bg&&imgOf(bg.photo);if(bim)photoBg(bim,phase==='scene'?Math.min(1,lt/300):1);
   ground(h);
   if(phase==='title'){box(20,96,230,150);if(FR){const n=FR.name.toUpperCase()+"'S WEEK";txt(n,RW/2,140,n.length>11?14:18,'#44302A','center')}else txt('MY WEEK',RW/2,140,22,'#44302A','center');txt('WITH '+pet.name.toUpperCase(),RW/2,170,14,'#8E4A2E','center');const a=new Date(now()-6*DAY),b=new Date(now());const f=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});txt(`${f(a)} - ${f(b)}`.toUpperCase(),RW/2,200,10,'#7A5E4E','center');txt(es.length+' NEW THINGS',RW/2,226,10,'#7A5E4E','center');petAt(111,RH-118,t,true);return}
   if(phase==='scene'){const e=es[i];const slide=Math.min(1,lt/300);const x0=Math.round((1-slide)*RW);
-    box(18+x0,40,234,234);const im=imgOf(e.photo);
-    if(im){const sz=Math.min(im.width,im.height);rx.imageSmoothingEnabled=true;rx.drawImage(im,(im.width-sz)/2,(im.height-sz)/2,sz,sz,26+x0,48,218,218);rx.imageSmoothingEnabled=false}
-    else{rx.fillStyle='#F1E3CC';rx.fillRect(26+x0,48,218,218);txt(KINDS[e.kind][0].toUpperCase(),RW/2+x0,160,11,'#8E4A2E','center')}
-    box(18+x0,284,234,92);txt(KINDS[e.kind][0].toUpperCase(),32+x0,306,9,'#8E4A2E');wrap(e.text,32+x0,326,206,14,'#44302A',18);
-    txt('+'+xpOf(e)+' XP'+(e.friends?' · WITH FRIENDS':''),32+x0,366,9,'#C98F4E');
+    const im=imgOf(e.photo);if(!im)box(18+x0,40,234,234);
+    if(!im){rx.fillStyle='#F1E3CC';rx.fillRect(26+x0,48,218,218);txt(KINDS[e.kind][0].toUpperCase(),RW/2+x0,160,11,'#8E4A2E','center')}
+    const cy=im?40:284;box(18+x0,cy,234,92);txt(KINDS[e.kind][0].toUpperCase(),32+x0,cy+22,9,'#8E4A2E');wrap(e.text,32+x0,cy+42,206,14,'#44302A',18);
+    txt('+'+xpOf(e)+' XP'+(e.friends?' · WITH FRIENDS':''),32+x0,cy+82,9,'#C98F4E');
     const walk=Math.round(-50+(lt/SCENE)*(RW+20));petAt(Math.min(walk,RW-70),RH-118,t,lt%900<300);return}
   box(20,90,230,190);txt(String(es.length),RW/2,150,40,'#44302A','center');txt('NEW THINGS',RW/2,178,14,'#8E4A2E','center');
   const xp=es.reduce((a,e)=>a+xpOf(e),0);txt('+'+xp+' XP THIS WEEK',RW/2,208,11,'#7A5E4E','center');const fr=es.filter(e=>e.friends).length;if(fr)txt(fr+' WITH FRIENDS',RW/2,230,10,'#7A5E4E','center');txt('MADE WITH ROAMIE',RW/2,262,9,'#C98F4E','center');
