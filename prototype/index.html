@@ -298,15 +298,29 @@ const MOOD={new:['EXCITED','Hi{u}! Nice to meet you, my name is {n}. Take me som
 const weekCount=()=>S.entries.filter(e=>now()-e.t<7*DAY).length;
 
 /* ---------- side quests ---------- */
-const QUESTS=[['food','Eat somewhere new','Try a stall or café you have never been to.'],['place','Walk a new street','Take a street you have never walked, even near home.'],['place','Catch a sunrise or sunset','Watch it from somewhere you have never watched it.'],['people','Teh tarik with a friend','Ask someone you have not seen in a while.'],['act','Night market crawl','Try two things you have never eaten at a pasar malam.'],['act','Free museum or gallery','Find one near you and spend 30 minutes inside.'],['place','Different way home','Take a new route and spot one thing you never noticed.'],['food','Best roti canai nearby','Try a mamak you have not been to and rate it.']];
-const qToday=()=>QUESTS[Math.floor(now()/DAY)%QUESTS.length];
+/* ---------- local copy: Malaysia and Singapore get local words, everyone else gets the standard set ---------- */
+const BASEQ=[['food','Eat somewhere new','Try a stall or café you have never been to.'],['place','Walk a new street','Take a street you have never walked, even near home.'],['place','Catch a sunrise or sunset','Watch it from somewhere you have never watched it.'],['people','Coffee with a friend','Ask someone you have not seen in a while.'],['act','Street market crawl','Try two things you have never eaten at a street market.'],['act','Free museum or gallery','Find one near you and spend 30 minutes inside.'],['place','Different way home','Take a new route and spot one thing you never noticed.'],['food','Best local snack nearby','Try a spot you have not been to and rate it.']];
+const LOC={
+ ANY:{quests:BASEQ,what:'A dish I\'d never tried at a local spot',where:'A street or neighbourhood',
+  friends:['Found a hidden café behind the market. The pastries are unreal.','Watched the sunrise from the hill for the first time. Zero regrets.','Board game night at a new café with the gang.'],
+  sample:[['Breakfast at a café I had never tried','Old town'],['Sunset from a new rooftop','City centre'],['Street market crawl, tried two new snacks','Weekend market'],['Coffee with a friend I had not seen in a year','Neighbourhood café']]},
+ MY:{quests:BASEQ.map(q=>q[1]==='Coffee with a friend'?['people','Teh tarik with a friend',q[2]]:q[1]==='Street market crawl'?['act','Pasar malam crawl','Try two things you have never eaten at a pasar malam.']:q[1]==='Best local snack nearby'?['food','Best roti canai nearby','Try a mamak you have not been to and rate it.']:q),
+  what:'Nasi kandar at a stall I\'d never tried',where:'Jalan Masjid India',
+  friends:['Found a hidden kopitiam behind the market. The kaya toast is unreal.','First time at Batu Caves at sunrise. 272 steps, zero regrets.','Board game night at a new café in Bangsar with the gang.'],
+  sample:[['Nasi lemak at a stall I had never tried','Kampung Baru'],['Sunset from a new rooftop','Bukit Bintang'],['Pasar malam crawl, tried apam balik','Taman Connaught'],['Teh tarik with a friend I had not seen in a year','Mamak in PJ']]},
+ SG:{quests:BASEQ.map(q=>q[1]==='Coffee with a friend'?['people','Kopi with a friend',q[2]]:q[1]==='Street market crawl'?['act','Hawker centre crawl','Try two dishes you have never had at a hawker centre.']:q[1]==='Best local snack nearby'?['food','Best roti prata nearby','Try a prata shop you have not been to and rate it.']:q),
+  what:'Chicken rice at a hawker stall I\'d never tried',where:'Tiong Bahru',
+  friends:['Found a hidden kopitiam in Tiong Bahru. The kaya toast is unreal.','Sunrise walk at MacRitchie for the first time. Zero regrets.','Board game night at a new café in Holland Village with the gang.'],
+  sample:[['Chicken rice at a stall I had never tried','Maxwell Food Centre'],['Sunset from a new rooftop','Marina Bay'],['Hawker centre crawl, tried satay bee hoon','Old Airport Road'],['Kopi with a friend I had not seen in a year','Kopitiam in Toa Payoh']]}};
+const L=()=>{const x=byName(S.home||'');return LOC[x&&LOC[x.c]?x.c:'ANY']};
+const qToday=()=>{const q=L().quests;return q[Math.floor(now()/DAY)%q.length]};
 
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let toastT;function toastMsg(t){const el=$('tab-home').hidden?$('gtoast'):$('toast');['toast','gtoast'].forEach(i=>$(i).style.opacity=0);el.textContent=t;el.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>el.style.opacity=0,1700)}
 function ago(t){const d=Math.floor((now()-t)/DAY);return d<=0?'today':d===1?'yesterday':d+' days ago'}
-function render(){renderPets&&renderPets();const p=PETS[S.starter]||PETS.bao,xp=totalXP(),lv=Math.floor(xp/LV)+1,m=mood();
+function render(){renderPets();renderFriends();const p=PETS[S.starter]||PETS.bao,xp=totalXP(),lv=Math.floor(xp/LV)+1,m=mood();
   $('lvl').innerHTML=lv+'<small> LV</small>';$('pname').textContent=p.name.toUpperCase();
   $('mchip').textContent=MOOD[m][0];const line=m==='new'&&!firstVisit?BACK[Math.floor(now()/DAY)%BACK.length]:MOOD[m][1];$('mmsg').textContent=line.replace('{n}',p.name);$('mmsg').textContent=fillU($('mmsg').textContent);
   $('pet').setAttribute('aria-label',`${p.name}, feeling ${MOOD[m][0].toLowerCase()}`);
@@ -354,7 +368,7 @@ requestAnimationFrame(petLoop);
 let kind='food',photo=null,questOn=false;
 $('kinds').innerHTML=Object.entries(KINDS).map(([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===kind}">${v[0]}</button>`).join('');
 $('kinds').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;kind=b.dataset.k;$('kinds').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-function openLog(q){questOn=!!q;photo=null;$('photoBox').style.backgroundImage='';$('photoBox').classList.remove('has');$('photoBox').firstChild.textContent='Add a photo (optional)';
+function openLog(q){questOn=!!q;$('what').placeholder=L().what;$('where').placeholder=L().where;photo=null;$('photoBox').style.backgroundImage='';$('photoBox').classList.remove('has');$('photoBox').firstChild.textContent='Add a photo (optional)';
   $('what').value=q?q[1]:'';$('where').value='';$('withf').checked=q?q[0]==='people':false;kind=q?q[0]:'food';
   $('kinds').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===kind));$('log').showModal();if(!q)$('what').focus()}
 $('plus').addEventListener('click',()=>openLog());
@@ -371,7 +385,7 @@ $('logForm').addEventListener('submit',e=>{e.preventDefault();const text=$('what
 
 /* ---------- friends (sample) ---------- */
 const FRIENDS=[{n:'Aina',pet:'lemak',m:'Glowing',t:'2h ago',p:'Found a hidden kopitiam behind the market. The kaya toast is unreal.',x:150},{n:'Kenji',pet:'toro',m:'Happy',t:'yesterday',p:'First time at Batu Caves at sunrise. 272 steps, zero regrets.',x:120},{n:'Sam',pet:'bao',m:'Bored',t:'5 days ago',p:'Board game night at a new café in Bangsar with the gang.',x:130}];
-function renderFriends(){$('friends').innerHTML=FRIENDS.map((f,i)=>`<div class="friend"><canvas width="20" height="16" data-f="${f.pet}" aria-label="${f.n}'s pet"></canvas><div><b>${f.n} <span class="meta">· ${f.m} ${PETS[f.pet].name}</span></b><p>${esc(f.p)}</p><div class="row" style="align-items:center"><span class="meta">${f.t} · +${f.x} XP</span><button class="cheer" data-c="${i}" aria-pressed="${S.cheers.includes(i)}">${S.cheers.includes(i)?'Cheered':'Cheer'}</button></div></div></div>`).join('');
+function renderFriends(){$('friends').innerHTML=FRIENDS.map((f,i)=>(f={...f,p:L().friends[i]||f.p},f)).map((f,i)=>`<div class="friend"><canvas width="20" height="16" data-f="${f.pet}" aria-label="${f.n}'s pet"></canvas><div><b>${f.n} <span class="meta">· ${f.m} ${PETS[f.pet].name}</span></b><p>${esc(f.p)}</p><div class="row" style="align-items:center"><span class="meta">${f.t} · +${f.x} XP</span><button class="cheer" data-c="${i}" aria-pressed="${S.cheers.includes(i)}">${S.cheers.includes(i)?'Cheered':'Cheer'}</button></div></div></div>`).join('');
   $('friends').querySelectorAll('canvas[data-f]').forEach(c=>mini(c,c.dataset.f))}
 $('friends').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const i=+b.dataset.c;S.cheers=S.cheers.includes(i)?S.cheers.filter(x=>x!==i):[...S.cheers,i];save();renderFriends()});
 
@@ -456,7 +470,7 @@ $('copyStats').addEventListener('click',async()=>{const days=new Set(S.entries.m
   const t=`Roamie test stats\nCountry: ${S.home}\nStarter: ${PETS[S.starter]?.name}\nFirst opened: ${S.opens[0]}\nDays opened: ${S.opens.length}\nDays with a log: ${days}\nWeek 2 (days 8-14): ${wk2.length} logged on ${wk2d} days\nPhotos: ${S.entries.filter(e=>e.photo).length}\nNew things logged: ${S.entries.length}\nWith friends: ${S.entries.filter(e=>e.friends).length}\nReels saved: ${S.reels}\nKinds: ${Object.keys(KINDS).map(k=>k+' '+S.entries.filter(e=>e.kind===k).length).join(', ')}`;
   try{await navigator.clipboard.writeText(t);toastMsg('Copied')}catch(e){prompt('Copy this and send it to the Roamie team:',t)}});
 $('sample').addEventListener('click',()=>{const base=now();const mk=(d,h,kind,text,where,friends)=>({id:Math.random().toString(36).slice(2),t:base-d*DAY-((base/36e5)%24-h)*36e5,kind,text,where,friends,photo:null});
-  S.entries.push(mk(5,8,'food','Nasi lemak at a stall I had never tried','Kampung Baru',false),mk(4,18.2,'place','Sunset from a new rooftop','Bukit Bintang',true),mk(2,21,'act','Night market crawl, tried apam balik','Taman Connaught',true),mk(1,10,'people','Teh tarik with a friend I had not seen in a year','Mamak in PJ',true));save();render();toastMsg('Sample week added')});
+  const sw=L().sample;S.entries.push(mk(5,8,'food',...sw[0],false),mk(4,18.2,'place',...sw[1],true),mk(2,21,'act',...sw[2],true),mk(1,10,'people',...sw[3],true));save();render();toastMsg('Sample week added')});
 $('wipe').addEventListener('click',()=>{if(!confirm('Delete everything on this device and start over?'))return;S={home:null,starter:null,owned:[],entries:[],rest:false,sim:0,reels:0,opens:[today()],cheers:[]};save();render();onboard()});
 $('changePet').addEventListener('click',onboard);
 

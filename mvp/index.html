@@ -205,7 +205,7 @@ footer{padding-bottom:32px;color:var(--soft);font-size:13px}
 </div>
 
 <div class="card" id="questcard">
-<div class="shead"><h2>Side quests near you</h2><span>Examples for Kuala Lumpur</span></div>
+<div class="shead"><h2>Side quests near you</h2><span id="qwhere">Examples near you</span></div>
 <div class="quests" id="quests"></div>
 <p class="qnote">In the app, a photo or GPS check-in confirms each quest. Small, local and free things count.</p>
 </div>
@@ -379,10 +379,11 @@ function groups(){
   g.forEach(c=>c.cur=cityCur(c.items));
   return g;
 }
-const QUESTS=[{id:'eat',kind:'Everyday',title:'Eat somewhere new',desc:'Try a kopitiam or mamak stall you have never been to.',xp:150},
+const QUESTS=[{id:'eat',kind:'Everyday',title:'Eat somewhere new',desc:'Try a stall or café you have never been to.',my:'Try a kopitiam or mamak stall you have never been to.',xp:150},
 {id:'sunrise',kind:'This weekend',title:'Catch a sunrise',desc:'Be outside for sunrise, anywhere. A balcony counts.',xp:120},
 {id:'street',kind:'Free',title:'Wander a new street',desc:'Walk down a street you have never been on and spot one thing you like.',xp:80},
-{id:'heritage',kind:'Sponsored · example',sp:true,title:'Heritage trail',desc:'Visit 3 heritage shophouses in George Town. Earns a bonus stamp.',xp:300}];
+{id:'heritage',kind:'Sponsored · example',sp:true,title:'Heritage trail',desc:'Visit 3 heritage buildings in your city. Earns a bonus stamp.',my:'Visit 3 heritage shophouses in George Town. Earns a bonus stamp.',xp:300}];
+const qDesc=q=>home==='Malaysia'&&q.my?q.my:q.desc;
 let quiet=2,rest=false,qDone=[];
 const MOODS=[['restless','Restless'],['bored','Bored'],['happy','Happy'],['glow','Glowing']];
 const moodNow=()=>rest?'nap':quiet<=0?'glow':quiet<=2?'happy':quiet<=6?'bored':'restless';
@@ -393,7 +394,7 @@ function renderMood(){const m=moodNow();
   $('meter').setAttribute('aria-label',`Mood: ${MOODTXT[m][0]}`);
   $('mmsg').innerHTML=`<b>${MOODTXT[m][0]}</b>${MOODTXT[m][1]}`;$('mood').textContent=`${MOODTXT[m][0]}`;
   $('quiet').value=quiet;$('quietv').textContent=quiet;$('quiet').disabled=rest;$('rest').checked=rest;
-  $('quests').innerHTML=QUESTS.map(q=>{const d=qDone.includes(q.id);return `<div class="quest${d?' done':''}"><span class="k${q.sp?' sp':''}">${q.kind}</span><b>${q.title}</b><p>${q.desc}</p><div class="row"><span class="xp">+${q.xp} XP</span>${d?'<button class="pill pg" disabled>Done</button>':`<button class="pill pp" data-q="${q.id}">I did it</button>`}</div></div>`}).join('')}
+  $('qwhere').textContent=home==='Malaysia'?'Examples for Malaysia':'Examples near you';$('quests').innerHTML=QUESTS.map(q=>{const d=qDone.includes(q.id);return `<div class="quest${d?' done':''}"><span class="k${q.sp?' sp':''}">${q.kind}</span><b>${q.title}</b><p>${qDesc(q)}</p><div class="row"><span class="xp">+${q.xp} XP</span>${d?'<button class="pill pg" disabled>Done</button>':`<button class="pill pp" data-q="${q.id}">I did it</button>`}</div></div>`}).join('')}
 function totals(){const g=groups();let xp=QUESTS.filter(q=>qDone.includes(q.id)).reduce((a,q)=>a+q.xp,0);g.forEach(c=>{xp+=sum(c.place);c.items.forEach(m=>xp+=sum(m.aw))});
   const spent=entries.reduce((a,e)=>a+usd(e),0),under=budget>0&&entries.length>0&&spent<=budget;
   const by={};Object.keys(TYPES).forEach(k=>by[k]=entries.filter(e=>e.type===k).reduce((a,e)=>a+usd(e),0));
