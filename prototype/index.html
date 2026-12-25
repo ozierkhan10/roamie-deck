@@ -63,6 +63,8 @@ select{min-height:48px;border-radius:14px;border:2px solid var(--line);backgroun
 .frph{width:76px;height:76px;border-radius:14px;border:2px dashed var(--line);background:var(--field) center/cover no-repeat;display:grid;place-items:center;font-size:12px;text-align:center;cursor:pointer}
 .frph.has{border-style:solid}.frph.has span{display:none}
 .frsel{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.frsel select{font-size:12px;min-height:40px;padding:0 2px}
+#gifPrev{display:block;margin:0 auto 14px;width:200px;height:200px;image-rendering:pixelated;border-radius:16px;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/20px 20px}
+.gtag{font-size:12px;letter-spacing:.06em;opacity:.7;margin:10px 0 6px}
 dialog::backdrop{background:rgba(30,22,18,.55)}
 .sheet{padding:18px;display:grid;gap:14px}
 .sheet h2{margin:0}
@@ -170,6 +172,15 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <button class="btn wide" id="frOpen">Make a friend's reel</button>
 </div>
 </section>
+<dialog id="gifDlg"><form class="sheet" method="dialog" id="gifForm">
+<h2>Pet GIF</h2>
+<canvas id="gifPrev" width="240" height="240" aria-label="Preview of your pet GIF"></canvas>
+<div class="gtag">PET</div><div class="chips" id="gifPet"></div>
+<div class="gtag">MOVE</div><div class="chips" id="gifMove"></div>
+<div class="gtag">BACKGROUND</div><div class="chips" id="gifBg"></div>
+<label class="sw" style="margin-top:12px"><input type="checkbox" id="gifName" checked> Show name</label>
+<div class="row"><button type="button" class="btn ghost" id="gifCancel">Close</button><button type="button" class="btn" id="gifSave">Save GIF</button></div>
+</form></dialog>
 <dialog id="frDlg"><form class="sheet" id="frForm">
 <h2>Friend's reel</h2>
 <label class="f">Friend's name<input type="text" id="frName" maxlength="12" autocomplete="off" required></label>
@@ -191,6 +202,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <label class="sw"><input type="checkbox" id="rest"> Rest mode: your pet naps and its mood stays put while you're sick, busy or away</label>
 <div class="tag" style="margin-top:10px">YOUR PETS · TAP TO SWITCH</div>
 <div class="starters" id="myPets" style="margin-top:8px"></div>
+<button class="btn wide" id="gifOpen" style="margin-top:12px">Make a GIF of your pet</button>
 <button class="btn ghost wide" id="changePet" style="margin-top:12px">Change name or country</button>
 </div>
 <div class="card">
@@ -484,6 +496,57 @@ $('saveBtn').addEventListener('click',async()=>{if(!weekEntries().length)return;
 const reelFile=ext=>FR?`roamie-${FR.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-week.${ext}`:`roamie-week.${ext}`;
 function countReel(){if(FR)S.friendReels=(S.friendReels||0)+1;else S.reels++}
 
+/* ---------- pet GIF maker: tiny GIF89a encoder, no libraries ---------- */
+function gifEncode(w,h,frames,pal,delay,ti){const out=[];const b=(...x)=>out.push(...x),w16=v=>b(v&255,v>>8&255);
+  let bits=1;while((1<<bits)<pal.length)bits++;const n=1<<bits;
+  b(71,73,70,56,57,97);w16(w);w16(h);b(0xF0|(bits-1),0,0);for(let i=0;i<n;i++){const c=pal[i]||[0,0,0];b(c[0],c[1],c[2])}
+  b(0x21,0xFF,11,78,69,84,83,67,65,80,69,50,46,48,3,1,0,0,0);
+  const min=Math.max(2,bits);
+  for(const px of frames){b(0x21,0xF9,4,(2<<2)|(ti>=0?1:0));w16(delay);b(ti>=0?ti:0,0);b(0x2C);w16(0);w16(0);w16(w);w16(h);b(0,min);
+    const data=[];let cur=0,sh=0;const emit=(c,sz)=>{cur|=c<<sh;sh+=sz;while(sh>=8){data.push(cur&255);cur>>=8;sh-=8}};
+    const clear=1<<min,eoi=clear+1;let size=min+1,next=eoi+1,dict=new Map();emit(clear,size);let pre=px[0];
+    for(let i=1;i<px.length;i++){const k=px[i],key=pre*256+k,v=dict.get(key);if(v!==undefined){pre=v;continue}
+      emit(pre,size);if(next===4096){emit(clear,size);dict=new Map();size=min+1;next=eoi+1}else{if(next>=(1<<size))size++;dict.set(key,next++)}pre=k}
+    emit(pre,size);emit(eoi,size);if(sh>0)data.push(cur&255);
+    for(let i=0;i<data.length;i+=255){const c=data.slice(i,i+255);b(c.length,...c)}b(0)}
+  b(0x3B);return new Uint8Array(out)}
+const GBG={clear:['Clear',null],tea:['Milk tea','#F6EADB'],night:['Night market','#241A35'],arcade:['Arcade','#0E091C'],sky:['Sunny','#9FD6F0']};
+const GMOVE={walk:'Walk',hop:'Hop',blink:'Wave hi',party:'Party'};
+let G={pet:null,move:'walk',bg:'tea',name:true},gRaf=0;
+function gifFrame(x,f,id){const F=frames(id),S2=11,W=240,bg=GBG[G.bg][1];x.clearRect(0,0,W,W);
+  if(bg){x.fillStyle=bg;x.fillRect(0,0,W,W);
+    if(G.bg==='night'){x.fillStyle='#FFE9A8';for(let k=0;k<14;k++)if((k+f)%4)x.fillRect((k*67)%W,(k*41)%120+8,4,4);x.fillStyle='#E8452C';for(let k=0;k<6;k++)x.fillRect(14+k*40,22,14,10)}
+    if(G.bg==='tea'){x.fillStyle='#E9D5BC';x.fillRect(0,186,W,54)}
+    if(G.bg==='sky'){x.fillStyle='#FFFFFF';x.fillRect(30+(f*4)%60,40,44,12);x.fillRect(150,64,36,10);x.fillStyle='#7BC46A';x.fillRect(0,192,W,48)}
+    if(G.bg==='arcade'){x.strokeStyle='#3DF5FF';x.lineWidth=4;x.strokeRect(6,6,W-12,W-12);x.strokeStyle='#FF4FD8';x.strokeRect(14,14,W-28,W-28);x.fillStyle='#000000';for(let y=0;y<W;y+=4)x.fillRect(0,y,W,1)}}
+  let rows=F.idle,dy=0,dx=0;
+  if(G.move==='walk'){rows=f%2?F.step:F.idle;dx=Math.round(Math.sin(f/8*Math.PI*2)*10);dy=f%2?-3:0}
+  if(G.move==='hop'){dy=-Math.round(Math.abs(Math.sin(f/8*Math.PI))*34)}
+  if(G.move==='blink'){rows=f===3||f===4?F.shut:F.idle;dy=f>=5?-6*(f%2):0}
+  if(G.move==='party'){dy=-Math.round(Math.abs(Math.sin(f/4*Math.PI))*18);rows=f%4===2?F.shut:F.idle;const cc=['#FF4FD8','#FFE14D','#3DF5FF','#5CFF6A','#FF4A4A'];for(let k=0;k<16;k++){x.fillStyle=cc[k%5];x.fillRect((k*53+f*7)%W,(k*29+f*13)%170,6,6)}}
+  const ny=G.name?150:166;spr(x,rows,(W-16*S2)/2+dx,ny-13*S2+40+dy,S2,F.pal);
+  if(G.name){const dark=G.bg==='night'||G.bg==='arcade';x.font='700 18px Silkscreen, monospace';x.textAlign='center';x.fillStyle=dark?'#FFE14D':'#44302A';x.fillText(PETS[id].name.toUpperCase(),W/2,218);
+    const nm=(S.name||'').split(' ')[0];if(nm&&nm.length<=10){x.font='700 10px Silkscreen, monospace';x.fillStyle=dark?'#3DF5FF':'#8E4A2E';x.fillText((nm+"'s pet").toUpperCase(),W/2,232)}}}
+function gifPreview(){cancelAnimationFrame(gRaf);const x=$('gifPrev').getContext('2d');x.imageSmoothingEnabled=false;let f=0,last=0;
+  const tick=ts=>{if(!$('gifDlg').open)return;if(ts-last>140){gifFrame(x,f%8,G.pet);f++;last=ts}gRaf=requestAnimationFrame(tick)};gRaf=requestAnimationFrame(tick)}
+function gifChips(){const set=(el,obj,key)=>{$(el).innerHTML=Object.entries(obj).map(([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${G[key]===k}">${Array.isArray(v)?v[0]:v.name||v}</button>`).join('')};
+  set('gifPet',Object.fromEntries(myPets().map(id=>[id,PETS[id].name])),'pet');set('gifMove',GMOVE,'move');set('gifBg',GBG,'bg')}
+for(const[el,key]of[['gifPet','pet'],['gifMove','move'],['gifBg','bg']])$(el).addEventListener('click',e=>{const bt=e.target.closest('[data-k]');if(!bt)return;G[key]=bt.dataset.k;gifChips()});
+$('gifName').addEventListener('change',e=>G.name=e.target.checked);
+$('gifOpen').addEventListener('click',()=>{G.pet=S.starter;$('gifName').checked=G.name;gifChips();$('gifDlg').showModal();gifPreview()});
+$('gifCancel').addEventListener('click',()=>$('gifDlg').close());
+function makeGif(){const W=240,c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+  const pal=[],idx=new Map(),frames=[];const T=G.bg==='clear';if(T)pal.push([255,255,255]);
+  for(let f=0;f<8;f++){gifFrame(x,f,G.pet);const d=x.getImageData(0,0,W,W).data,px=new Uint8Array(W*W);
+    for(let i=0;i<W*W;i++){const a=d[i*4+3];if(T&&a<128){px[i]=0;continue}
+      let r=d[i*4],g=d[i*4+1],bl=d[i*4+2];const key=(r>>2)<<12|(g>>2)<<6|bl>>2;let k=idx.get(key);
+      if(k===undefined){if(pal.length<256){k=pal.length;pal.push([r,g,bl]);idx.set(key,k)}else{let best=0,bd=1e9;for(let j=T?1:0;j<pal.length;j++){const p=pal[j],dd=(p[0]-r)**2+(p[1]-g)**2+(p[2]-bl)**2;if(dd<bd){bd=dd;best=j}}k=best;idx.set(key,k)}}
+      px[i]=k}frames.push(px)}
+  return new Blob([gifEncode(W,W,frames,pal,14,T?0:-1)],{type:'image/gif'})}
+$('gifSave').addEventListener('click',async()=>{const bt=$('gifSave');bt.disabled=true;bt.textContent='Making…';
+  try{const blob=makeGif();const ok=await deliver(blob,`roamie-${PETS[G.pet].name.toLowerCase()}.gif`);if(ok){S.gifs=(S.gifs||0)+1;save();toastMsg('GIF saved')}}catch(e){toastMsg('Could not make the GIF')}
+  bt.disabled=false;bt.textContent='Save GIF'});
+
 /* ---------- friend reel (reel test) ---------- */
 function shrink(f,cb){const img=new Image(),url=URL.createObjectURL(f);img.onload=()=>{const m=480,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.72))};img.onerror=()=>toastMsg('Could not read that photo');img.src=url}
 const FRT=[['Early',9],['Midday',14],['Sunset',18.3],['Night',21]];
@@ -507,7 +570,7 @@ $('rest').addEventListener('change',e=>{S.rest=e.target.checked;save();render()}
 $('sim').addEventListener('input',e=>{S.sim=+e.target.value;$('simv').textContent=S.sim;save();render()});
 $('copyStats').addEventListener('click',async()=>{const days=new Set(S.entries.map(e=>new Date(e.t).toISOString().slice(0,10))).size;
   const d0=Date.parse(S.opens[0]),wk2=S.entries.filter(e=>e.t>=d0+7*DAY&&e.t<d0+14*DAY),wk2d=new Set(wk2.map(e=>new Date(e.t).toISOString().slice(0,10))).size;
-  const t=`Roamie test stats\nCountry: ${S.home}\nStarter: ${PETS[S.starter]?.name}\nFirst opened: ${S.opens[0]}\nDays opened: ${S.opens.length}\nDays with a log: ${days}\nWeek 2 (days 8-14): ${wk2.length} logged on ${wk2d} days\nPhotos: ${S.entries.filter(e=>e.photo).length}\nNew things logged: ${S.entries.length}\nWith friends: ${S.entries.filter(e=>e.friends).length}\nReels saved: ${S.reels}\nKinds: ${Object.keys(KINDS).map(k=>k+' '+S.entries.filter(e=>e.kind===k).length).join(', ')}`;
+  const t=`Roamie test stats\nCountry: ${S.home}\nStarter: ${PETS[S.starter]?.name}\nFirst opened: ${S.opens[0]}\nDays opened: ${S.opens.length}\nDays with a log: ${days}\nWeek 2 (days 8-14): ${wk2.length} logged on ${wk2d} days\nPhotos: ${S.entries.filter(e=>e.photo).length}\nNew things logged: ${S.entries.length}\nWith friends: ${S.entries.filter(e=>e.friends).length}\nReels saved: ${S.reels}\nPet GIFs saved: ${S.gifs||0}\nKinds: ${Object.keys(KINDS).map(k=>k+' '+S.entries.filter(e=>e.kind===k).length).join(', ')}`;
   try{await navigator.clipboard.writeText(t);toastMsg('Copied')}catch(e){prompt('Copy this and send it to the Roamie team:',t)}});
 $('sample').addEventListener('click',()=>{const base=now();const mk=(d,h,kind,text,where,friends)=>({id:Math.random().toString(36).slice(2),t:base-d*DAY-((base/36e5)%24-h)*36e5,kind,text,where,friends,photo:null});
   const sw=L().sample;S.entries.push(mk(5,8,'food',...sw[0],false),mk(4,18.2,'place',...sw[1],true),mk(2,21,'act',...sw[2],true),mk(1,10,'people',...sw[3],true));save();render();toastMsg('Sample week added')});
