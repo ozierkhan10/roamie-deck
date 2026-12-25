@@ -406,19 +406,34 @@ function box(x,y,w,h){rx.fillStyle='#FFFAF2';rx.fillRect(x,y,w,h);rx.strokeStyle
 function photoBg(im,a){const H=RH-70,sc=Math.max(RW/im.width,H/im.height),w=im.width*sc,hh=im.height*sc;
   rx.save();rx.globalAlpha=a;rx.imageSmoothingEnabled=true;rx.drawImage(im,(RW-w)/2,(H-hh)/2,w,hh);rx.imageSmoothingEnabled=false;
   const g=rx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(30,22,18,.28)');g.addColorStop(.45,'rgba(30,22,18,0)');g.addColorStop(1,'rgba(30,22,18,.22)');rx.fillStyle=g;rx.fillRect(0,0,RW,H);rx.restore()}
-/* game-style pop-up in the top-left: pops in with a bounce, then the XP counts up */
-function popCard(e,lt){const p=Math.max(0,Math.min(1,(lt-350)/260));if(!p)return;const c1=1.9,sc=1+(c1+1)*Math.pow(p-1,3)+c1*Math.pow(p-1,2);
-  const xp=xpOf(e),shown=Math.round(xp*Math.max(0,Math.min(1,(lt-650)/450))),X=12,Y=14,W=176,H=80;
-  rx.save();rx.translate(X,Y);rx.scale(sc,sc);
-  rx.fillStyle='rgba(43,29,22,.35)';rx.fillRect(4,5,W,H);box(0,0,W,H);
-  txt(KINDS[e.kind][0].toUpperCase(),11,19,8,'#8E4A2E');wrap(e.text,11,37,W-22,12,'#44302A',15);
-  const pill='+'+shown+' XP';rx.font='700 9px Silkscreen, monospace';const pw=rx.measureText(pill).width+14;
-  rx.fillStyle='#FFD34D';rx.fillRect(9,H-23,pw,15);rx.strokeStyle='#44302A';rx.lineWidth=2;rx.strokeRect(9,H-23,pw,15);txt(pill,16,H-12,9,'#44302A');
-  if(e.friends)txt('WITH FRIENDS',pw+16,H-12,8,'#C98F4E');
-  if(lt>650&&lt<1150){rx.globalAlpha=1-(lt-650)/500;txt('+'+xp,W+8,H-10-(lt-650)/12,12,'#FFD34D')}
-  rx.restore()}
+/* ---------- arcade look: dark panels, neon pixel text, HUD, scanlines ---------- */
+const AC={bg:'rgba(14,9,28,.86)',cy:'#3DF5FF',mg:'#FF4FD8',yl:'#FFE14D',gr:'#5CFF6A',rd:'#FF4A4A',wh:'#FFFFFF',dim:'#9C94C8'};
+const blink=(t,ms)=>Math.floor(t/(ms||450))%2===0;
+function apanel(x,y,w,h,edge){rx.fillStyle='rgba(0,0,0,.45)';rx.fillRect(x+4,y+4,w,h);rx.fillStyle=AC.bg;rx.fillRect(x,y,w,h);
+  rx.strokeStyle=edge||AC.cy;rx.lineWidth=2;rx.strokeRect(x+1,y+1,w-2,h-2);rx.strokeRect(x+5,y+5,w-10,h-10);
+  rx.fillStyle=edge||AC.cy;for(const[cx,cy]of[[x,y],[x+w-4,y],[x,y+h-4],[x+w-4,y+h-4]])rx.fillRect(cx,cy,4,4)}
+function glow(s,x,y,size,col,al){rx.save();rx.shadowColor=col;rx.shadowBlur=6;txt(s,x,y,size,col,al);rx.restore();txt(s,x,y,size,col,al)}
+function pwrap(s,x,y,w,size,col,lh,max){rx.font=`700 ${size}px Silkscreen, monospace`;const words=s.toUpperCase().split(' ');let line='',yy=y,n=1;
+  for(const wd of words){const t=line?line+' '+wd:wd;if(rx.measureText(t).width>w&&line){txt(line,x,yy,size,col);line=wd;yy+=lh;if(++n>max){return yy}}else line=t}
+  txt(line,x,yy,size,col);return yy}
+function scan(){rx.fillStyle='rgba(0,0,0,.13)';for(let y=0;y<RH;y+=3)rx.fillRect(0,y,RW,1);
+  const v=rx.createRadialGradient(RW/2,RH/2,RH*.3,RW/2,RH/2,RH*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');rx.fillStyle=v;rx.fillRect(0,0,RW,RH)}
+function hud(t,score,mid,right){rx.fillStyle='rgba(14,9,28,.7)';rx.fillRect(0,0,RW,34);
+  if(blink(t,500))txt('1UP',12,13,8,AC.rd);txt(String(score).padStart(6,'0'),12,27,10,AC.wh);
+  txt(mid[0],RW/2,13,8,AC.rd,'center');txt(mid[1],RW/2,27,10,AC.wh,'center');
+  txt(right[0],RW-12,13,8,AC.rd,'right');txt(right[1],RW-12,27,10,AC.wh,'right')}
+function popCard(e,lt,score0,t){const p=Math.max(0,Math.min(1,(lt-350)/260));const xp=xpOf(e),shown=Math.round(xp*Math.max(0,Math.min(1,(lt-650)/450)));
+  if(!p)return score0;const c1=1.9,sc=1+(c1+1)*Math.pow(p-1,3)+c1*Math.pow(p-1,2),X=10,Y=44,W=190,H=e.friends?110:92;
+  rx.save();rx.translate(X,Y);rx.scale(sc,sc);apanel(0,0,W,H);
+  txt(KINDS[e.kind][0].toUpperCase(),13,22,8,AC.mg);pwrap(e.text,13,40,W-26,9,AC.wh,13,2);
+  const xy=e.friends?H-30:H-18;glow('+'+shown,13,xy,14,AC.yl);rx.font='700 14px Silkscreen, monospace';txt('XP',18+rx.measureText('+'+shown).width,xy,9,AC.yl);
+  if(e.friends&&blink(lt,300))txt('COMBO! WITH FRIENDS',13,H-14,8,AC.gr);
+  rx.restore();
+  if(lt>650&&lt<1250){rx.save();rx.globalAlpha=1-(lt-650)/600;glow('+'+xp,X+W+6,Y+H-14-(lt-650)/10,13,AC.yl);rx.restore()}
+  return score0+shown}
 function drawReelFrame(t){const es=weekEntries(),pet=PETS[reelPet()];rx.clearRect(0,0,RW,RH);
-  if(!es.length){const s=skyAt(13);const g=rx.createLinearGradient(0,0,0,RH);g.addColorStop(0,s[1]);g.addColorStop(1,s[2]);rx.fillStyle=g;rx.fillRect(0,0,RW,RH);ground(13);box(24,120,222,130);txt('NO REEL YET',RW/2,165,16,'#44302A','center');wrap('Log something new this week and your reel builds itself.',44,195,182,13,'#6E5344',18);petAt(111,RH-120,t,false);return}
+  if(!es.length){const s=skyAt(21);const g=rx.createLinearGradient(0,0,0,RH);g.addColorStop(0,s[1]);g.addColorStop(1,s[2]);rx.fillStyle=g;rx.fillRect(0,0,RW,RH);ground(21);
+    apanel(22,112,226,140,AC.mg);glow('NO REEL YET',RW/2,154,16,AC.yl,'center');txt('LOG SOMETHING NEW',RW/2,186,9,AC.wh,'center');txt('THIS WEEK TO START',RW/2,202,9,AC.wh,'center');txt('INSERT FUN',RW/2,232,9,AC.cy,'center');petAt(111,RH-120,t,false);scan();return}
   const total=reelLength(es.length);t=Math.min(t,total-1);
   let h=13,phase='title',i=-1,lt=t;
   if(t<TITLE){phase='title'}else if(t<TITLE+es.length*SCENE){phase='scene';i=Math.floor((t-TITLE)/SCENE);lt=(t-TITLE)%SCENE;h=new Date(es[i].t).getHours()+new Date(es[i].t).getMinutes()/60}else{phase='end';lt=t-TITLE-es.length*SCENE;h=18.2}
@@ -428,14 +443,25 @@ function drawReelFrame(t){const es=weekEntries(),pet=PETS[reelPet()];rx.clearRec
   if(phase==='title')bg=ph[0];else if(phase==='scene')bg=es[i].photo?es[i]:null;else if(ph.length)bg=ph[Math.floor(lt/1100)%ph.length];
   const bim=bg&&imgOf(bg.photo);if(bim)photoBg(bim,phase==='scene'?Math.min(1,lt/300):1);
   ground(h);
-  if(phase==='title'){box(20,96,230,150);if(FR){const n=FR.name.toUpperCase()+"'S WEEK";txt(n,RW/2,140,n.length>11?14:18,'#44302A','center')}else txt('MY WEEK',RW/2,140,22,'#44302A','center');txt('WITH '+pet.name.toUpperCase(),RW/2,170,14,'#8E4A2E','center');const a=new Date(now()-6*DAY),b=new Date(now());const f=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});txt(`${f(a)} - ${f(b)}`.toUpperCase(),RW/2,200,10,'#7A5E4E','center');txt(es.length+' NEW THINGS',RW/2,226,10,'#7A5E4E','center');petAt(111,RH-118,t,true);return}
+  const xpAll=es.reduce((a,e)=>a+xpOf(e),0),who=FR?FR.name.toUpperCase():'PLAYER 1';
+  if(phase==='title'){hud(t,0,['STAGES',String(es.length)],['PET',pet.name.toUpperCase()]);
+    apanel(18,92,234,176);txt(who,RW/2,122,10,AC.cy,'center');glow(FR?'WEEK':'MY WEEK',RW/2,156,22,AC.yl,'center');
+    txt('WITH '+pet.name.toUpperCase(),RW/2,180,10,AC.mg,'center');const a=new Date(now()-6*DAY),b=new Date(now());const f=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    txt(`${f(a)} - ${f(b)}`.toUpperCase(),RW/2,204,9,AC.dim,'center');if(blink(t,400))glow(t>TITLE-900?'READY?':'PRESS START',RW/2,244,12,AC.wh,'center');
+    petAt(111,RH-118,t,true);scan();return}
   if(phase==='scene'){const e=es[i];const slide=Math.min(1,lt/300);const x0=Math.round((1-slide)*RW);
-    const im=imgOf(e.photo);if(!im){box(35+x0,120,200,200);rx.fillStyle='#F1E3CC';rx.fillRect(43+x0,128,184,184);txt(KINDS[e.kind][0].toUpperCase(),RW/2+x0,226,11,'#8E4A2E','center')}
-    popCard(e,lt);
-    const walk=Math.round(-50+(lt/SCENE)*(RW+20));petAt(Math.min(walk,RW-70),RH-118,t,lt%900<300);return}
-  box(20,90,230,190);txt(String(es.length),RW/2,150,40,'#44302A','center');txt('NEW THINGS',RW/2,178,14,'#8E4A2E','center');
-  const xp=es.reduce((a,e)=>a+xpOf(e),0);txt('+'+xp+' XP THIS WEEK',RW/2,208,11,'#7A5E4E','center');const fr=es.filter(e=>e.friends).length;if(fr)txt(fr+' WITH FRIENDS',RW/2,230,10,'#7A5E4E','center');txt('MADE WITH ROAMIE',RW/2,262,9,'#C98F4E','center');
-  petAt(111,RH-124,t,Math.floor(lt/600)%2===0)}
+    const im=imgOf(e.photo);if(!im){apanel(35+x0,160,200,170,AC.mg);glow(KINDS[e.kind][0].toUpperCase(),RW/2+x0,250,10,AC.cy,'center')}
+    const before=es.slice(0,i).reduce((a,x)=>a+xpOf(x),0);
+    const day=new Date(e.t).toLocaleDateString('en-GB',{weekday:'short'}).toUpperCase();
+    const score=popCard(e,lt,before,t);hud(t,score,['STAGE',`${i+1}-${es.length}`],['DAY',day]);
+    if(lt<520){rx.save();rx.globalAlpha=lt<380?1:1-(lt-380)/140;apanel(60,206,150,44,AC.yl);glow('STAGE '+(i+1),RW/2,234,13,AC.yl,'center');rx.restore()}
+    const walk=Math.round(-50+(lt/SCENE)*(RW+20));petAt(Math.min(walk,RW-70),RH-118,t,lt%900<300);scan();return}
+  hud(t,xpAll,['STAGE','CLEAR'],['PET',pet.name.toUpperCase()]);
+  apanel(16,70,238,224,AC.yl);glow('WEEK CLEAR!',RW/2,104,17,AC.yl,'center');
+  const fr=es.filter(e=>e.friends).length,rows=[['NEW THINGS',es.length],...(fr?[['WITH FRIENDS',fr]]:[]),['SCORE',xpAll]];
+  rows.forEach(([k,v],n)=>{const y=138+n*22,show=lt>300+n*350;if(!show)return;txt(k,32,y,9,AC.cy);txt(String(v),RW-32,y,10,AC.wh,'right');rx.fillStyle=AC.dim;rx.font='700 9px Silkscreen, monospace';const kw=rx.measureText(k).width,vw=rx.measureText(String(v)).width+4;for(let x=36+kw;x<RW-36-vw;x+=6)rx.fillRect(x,y-3,2,2)});
+  if(lt>1400&&blink(lt,400))glow('CONTINUE? NEXT WEEK',RW/2,250,9,AC.wh,'center');txt('MADE WITH ROAMIE',RW/2,278,8,AC.mg,'center');
+  petAt(111,RH-124,t,Math.floor(lt/600)%2===0);scan()}
 let playing=false,t0=0,raf=0,onEnd=null;
 function stopReel(){playing=false;cancelAnimationFrame(raf);$('playBtn').textContent='Play'}
 function frame(ts){if(!playing)return;const t=ts-t0,es=weekEntries(),L=reelLength(es.length);drawReelFrame(t);if(t>=L){stopReel();const f=onEnd;onEnd=null;f&&f();return}raf=requestAnimationFrame(frame)}
