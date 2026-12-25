@@ -177,8 +177,9 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <canvas id="gifPrev" width="300" height="300" aria-label="Preview of your pet GIF"></canvas>
 <div class="gtag">PET</div><div class="chips" id="gifPet"></div>
 <div class="gtag">MOVE</div><div class="chips" id="gifMove"></div>
-<p class="note" style="margin-top:12px">Just your pet, with a see-through background, ready to drop on your story or TikTok.</p>
-<div class="row"><button type="button" class="btn ghost" id="gifCancel">Close</button><button type="button" class="btn" id="gifSave">Save GIF</button></div>
+<p class="note" style="margin-top:12px"><b>Story video</b> moves and works in Instagram and TikTok. <b>Copy sticker</b> pastes your pet onto any story, but it stays still. <b>Save GIF</b> is for chats.</p>
+<div class="row"><button type="button" class="btn" id="gifVid">Story video</button><button type="button" class="btn" id="gifCopy">Copy sticker</button></div>
+<div class="row"><button type="button" class="btn ghost" id="gifCancel">Close</button><button type="button" class="btn ghost" id="gifSave">Save GIF</button></div>
 </form></dialog>
 <dialog id="frDlg"><form class="sheet" id="frForm">
 <h2>Friend's reel</h2>
@@ -537,6 +538,26 @@ $('gifSave').addEventListener('click',async()=>{const bt=$('gifSave');bt.disable
   try{const blob=makeGif();const ok=await deliver(blob,`roamie-${PETS[G.pet].name.toLowerCase()}.gif`);if(ok){S.gifs=(S.gifs||0)+1;save();toastMsg('GIF saved')}}catch(e){toastMsg('Could not make the GIF')}
   bt.disabled=false;bt.textContent='Save GIF'});
 
+/* story video: 9:16, pet moving on a soft background; still sticker: copy a see-through PNG */
+$('gifCopy').addEventListener('click',async()=>{const c=document.createElement('canvas');c.width=c.height=300;const x=c.getContext('2d');x.imageSmoothingEnabled=false;gifFrame(x,0,G.pet);
+  const blob=new Promise(r=>c.toBlob(r,'image/png'));
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);S.stickers=(S.stickers||0)+1;save();toastMsg('Copied. In your story, tap Aa, then paste')}
+  catch(e){const b=await blob;if(b&&await deliver(b,`roamie-${PETS[G.pet].name.toLowerCase()}-sticker.png`)){S.stickers=(S.stickers||0)+1;save();toastMsg('Sticker saved')}}});
+$('gifVid').addEventListener('click',async()=>{const bt=$('gifVid');const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];const mt=window.MediaRecorder&&types.find(t=>MediaRecorder.isTypeSupported(t));
+  const c=document.createElement('canvas');c.width=540;c.height=960;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+  if(!mt||!c.captureStream){toastMsg('Video needs a newer browser');return}
+  const pc=document.createElement('canvas');pc.width=pc.height=300;const px=pc.getContext('2d');px.imageSmoothingEnabled=false;
+  const draw=f=>{const g=x.createLinearGradient(0,0,0,960);g.addColorStop(0,'#F6EADB');g.addColorStop(1,'#EAD3B8');x.fillStyle=g;x.fillRect(0,0,540,960);
+    x.fillStyle='#E2C6A4';x.fillRect(0,700,540,260);x.fillStyle='#D3B38E';x.fillRect(0,700,540,8);
+    px.clearRect(0,0,300,300);gifFrame(px,f%8,G.pet);x.drawImage(pc,-15,180,570,570);
+    x.font='700 30px Silkscreen, monospace';x.textAlign='center';x.fillStyle='#44302A';x.fillText(PETS[G.pet].name.toUpperCase(),270,800);
+    x.font='700 16px Silkscreen, monospace';x.fillStyle='#8E4A2E';x.fillText('MADE WITH ROAMIE',270,900)};
+  bt.disabled=true;bt.textContent='Recording…';draw(0);const chunks=[];const rec=new MediaRecorder(c.captureStream(30),{mimeType:mt,videoBitsPerSecond:3e6});
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  rec.onstop=async()=>{bt.disabled=false;bt.textContent='Story video';const blob=new Blob(chunks,{type:mt.split(';')[0]});
+    if(await deliver(blob,`roamie-${PETS[G.pet].name.toLowerCase()}-story.${mt.startsWith('video/mp4')?'mp4':'webm'}`)){S.storyVids=(S.storyVids||0)+1;save();toastMsg('Story video saved')}};
+  rec.start();let f=0;const iv=setInterval(()=>{draw(++f);if(f>=40){clearInterval(iv);setTimeout(()=>rec.stop(),100)}},140)});
+
 /* ---------- friend reel (reel test) ---------- */
 function shrink(f,cb){const img=new Image(),url=URL.createObjectURL(f);img.onload=()=>{const m=480,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.72))};img.onerror=()=>toastMsg('Could not read that photo');img.src=url}
 const FRT=[['Early',9],['Midday',14],['Sunset',18.3],['Night',21]];
@@ -560,7 +581,7 @@ $('rest').addEventListener('change',e=>{S.rest=e.target.checked;save();render()}
 $('sim').addEventListener('input',e=>{S.sim=+e.target.value;$('simv').textContent=S.sim;save();render()});
 $('copyStats').addEventListener('click',async()=>{const days=new Set(S.entries.map(e=>new Date(e.t).toISOString().slice(0,10))).size;
   const d0=Date.parse(S.opens[0]),wk2=S.entries.filter(e=>e.t>=d0+7*DAY&&e.t<d0+14*DAY),wk2d=new Set(wk2.map(e=>new Date(e.t).toISOString().slice(0,10))).size;
-  const t=`Roamie test stats\nCountry: ${S.home}\nStarter: ${PETS[S.starter]?.name}\nFirst opened: ${S.opens[0]}\nDays opened: ${S.opens.length}\nDays with a log: ${days}\nWeek 2 (days 8-14): ${wk2.length} logged on ${wk2d} days\nPhotos: ${S.entries.filter(e=>e.photo).length}\nNew things logged: ${S.entries.length}\nWith friends: ${S.entries.filter(e=>e.friends).length}\nReels saved: ${S.reels}\nPet GIFs saved: ${S.gifs||0}\nKinds: ${Object.keys(KINDS).map(k=>k+' '+S.entries.filter(e=>e.kind===k).length).join(', ')}`;
+  const t=`Roamie test stats\nCountry: ${S.home}\nStarter: ${PETS[S.starter]?.name}\nFirst opened: ${S.opens[0]}\nDays opened: ${S.opens.length}\nDays with a log: ${days}\nWeek 2 (days 8-14): ${wk2.length} logged on ${wk2d} days\nPhotos: ${S.entries.filter(e=>e.photo).length}\nNew things logged: ${S.entries.length}\nWith friends: ${S.entries.filter(e=>e.friends).length}\nReels saved: ${S.reels}\nPet GIFs saved: ${S.gifs||0}\nStory videos saved: ${S.storyVids||0}\nStickers copied: ${S.stickers||0}\nKinds: ${Object.keys(KINDS).map(k=>k+' '+S.entries.filter(e=>e.kind===k).length).join(', ')}`;
   try{await navigator.clipboard.writeText(t);toastMsg('Copied')}catch(e){prompt('Copy this and send it to the Roamie team:',t)}});
 $('sample').addEventListener('click',()=>{const base=now();const mk=(d,h,kind,text,where,friends)=>({id:Math.random().toString(36).slice(2),t:base-d*DAY-((base/36e5)%24-h)*36e5,kind,text,where,friends,photo:null});
   const sw=L().sample;S.entries.push(mk(5,8,'food',...sw[0],false),mk(4,18.2,'place',...sw[1],true),mk(2,21,'act',...sw[2],true),mk(1,10,'people',...sw[3],true));save();render();toastMsg('Sample week added')});
