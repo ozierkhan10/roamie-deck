@@ -63,7 +63,7 @@ select{min-height:48px;border-radius:14px;border:2px solid var(--line);backgroun
 .frph{width:76px;height:76px;border-radius:14px;border:2px dashed var(--line);background:var(--field) center/cover no-repeat;display:grid;place-items:center;font-size:12px;text-align:center;cursor:pointer}
 .frph.has{border-style:solid}.frph.has span{display:none}
 .frsel{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.frsel select{font-size:12px;min-height:40px;padding:0 2px}
-#gifPrev{display:block;margin:0 auto 14px;width:200px;height:200px;image-rendering:pixelated;border-radius:16px;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/20px 20px}
+#gifPrev{display:block;margin:0 auto 14px;width:210px;height:210px;image-rendering:pixelated;border-radius:16px;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/20px 20px}
 .gtag{font-size:12px;letter-spacing:.06em;opacity:.7;margin:10px 0 6px}
 dialog::backdrop{background:rgba(30,22,18,.55)}
 .sheet{padding:18px;display:grid;gap:14px}
@@ -174,11 +174,10 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 </section>
 <dialog id="gifDlg"><form class="sheet" method="dialog" id="gifForm">
 <h2>Pet GIF</h2>
-<canvas id="gifPrev" width="240" height="240" aria-label="Preview of your pet GIF"></canvas>
+<canvas id="gifPrev" width="300" height="300" aria-label="Preview of your pet GIF"></canvas>
 <div class="gtag">PET</div><div class="chips" id="gifPet"></div>
 <div class="gtag">MOVE</div><div class="chips" id="gifMove"></div>
-<div class="gtag">BACKGROUND</div><div class="chips" id="gifBg"></div>
-<label class="sw" style="margin-top:12px"><input type="checkbox" id="gifName" checked> Show name</label>
+<p class="note" style="margin-top:12px">Just your pet, with a see-through background, ready to drop on your story or TikTok.</p>
 <div class="row"><button type="button" class="btn ghost" id="gifCancel">Close</button><button type="button" class="btn" id="gifSave">Save GIF</button></div>
 </form></dialog>
 <dialog id="frDlg"><form class="sheet" id="frForm">
@@ -510,33 +509,24 @@ function gifEncode(w,h,frames,pal,delay,ti){const out=[];const b=(...x)=>out.pus
     emit(pre,size);emit(eoi,size);if(sh>0)data.push(cur&255);
     for(let i=0;i<data.length;i+=255){const c=data.slice(i,i+255);b(c.length,...c)}b(0)}
   b(0x3B);return new Uint8Array(out)}
-const GBG={clear:['Clear',null],tea:['Milk tea','#F6EADB'],night:['Night market','#241A35'],arcade:['Arcade','#0E091C'],sky:['Sunny','#9FD6F0']};
-const GMOVE={walk:'Walk',hop:'Hop',blink:'Wave hi',party:'Party'};
-let G={pet:null,move:'walk',bg:'tea',name:true},gRaf=0;
-function gifFrame(x,f,id){const F=frames(id),S2=11,W=240,bg=GBG[G.bg][1];x.clearRect(0,0,W,W);
-  if(bg){x.fillStyle=bg;x.fillRect(0,0,W,W);
-    if(G.bg==='night'){x.fillStyle='#FFE9A8';for(let k=0;k<14;k++)if((k+f)%4)x.fillRect((k*67)%W,(k*41)%120+8,4,4);x.fillStyle='#E8452C';for(let k=0;k<6;k++)x.fillRect(14+k*40,22,14,10)}
-    if(G.bg==='tea'){x.fillStyle='#E9D5BC';x.fillRect(0,186,W,54)}
-    if(G.bg==='sky'){x.fillStyle='#FFFFFF';x.fillRect(30+(f*4)%60,40,44,12);x.fillRect(150,64,36,10);x.fillStyle='#7BC46A';x.fillRect(0,192,W,48)}
-    if(G.bg==='arcade'){x.strokeStyle='#3DF5FF';x.lineWidth=4;x.strokeRect(6,6,W-12,W-12);x.strokeStyle='#FF4FD8';x.strokeRect(14,14,W-28,W-28);x.fillStyle='#000000';for(let y=0;y<W;y+=4)x.fillRect(0,y,W,1)}}
+const GMOVE={walk:'Walk',hop:'Hop',blink:'Wave hi',party:'Dance'};
+let G={pet:null,move:'walk'},gRaf=0;
+function gifFrame(x,f,id){const F=frames(id),S2=16,W=300;x.clearRect(0,0,W,W);
   let rows=F.idle,dy=0,dx=0;
-  if(G.move==='walk'){rows=f%2?F.step:F.idle;dx=Math.round(Math.sin(f/8*Math.PI*2)*10);dy=f%2?-3:0}
-  if(G.move==='hop'){dy=-Math.round(Math.abs(Math.sin(f/8*Math.PI))*34)}
-  if(G.move==='blink'){rows=f===3||f===4?F.shut:F.idle;dy=f>=5?-6*(f%2):0}
-  if(G.move==='party'){dy=-Math.round(Math.abs(Math.sin(f/4*Math.PI))*18);rows=f%4===2?F.shut:F.idle;const cc=['#FF4FD8','#FFE14D','#3DF5FF','#5CFF6A','#FF4A4A'];for(let k=0;k<16;k++){x.fillStyle=cc[k%5];x.fillRect((k*53+f*7)%W,(k*29+f*13)%170,6,6)}}
-  const ny=G.name?150:166;spr(x,rows,(W-16*S2)/2+dx,ny-13*S2+40+dy,S2,F.pal);
-  if(G.name){const dark=G.bg==='night'||G.bg==='arcade';x.font='700 18px Silkscreen, monospace';x.textAlign='center';x.fillStyle=dark?'#FFE14D':'#44302A';x.fillText(PETS[id].name.toUpperCase(),W/2,218);
-    const nm=(S.name||'').split(' ')[0];if(nm&&nm.length<=10){x.font='700 10px Silkscreen, monospace';x.fillStyle=dark?'#3DF5FF':'#8E4A2E';x.fillText((nm+"'s pet").toUpperCase(),W/2,232)}}}
+  if(G.move==='walk'){rows=f%2?F.step:F.idle;dx=Math.round(Math.sin(f/8*Math.PI*2)*10);dy=f%2?-4:0}
+  if(G.move==='hop'){dy=-Math.round(Math.abs(Math.sin(f/8*Math.PI))*70)}
+  if(G.move==='blink'){rows=f===3||f===4?F.shut:F.idle;dy=f>=5?-8*(f%2):0}
+  if(G.move==='party'){dy=-Math.round(Math.abs(Math.sin(f/4*Math.PI))*36);rows=f%4===2?F.shut:F.idle;dx=f%4<2?-8:8}
+  spr(x,rows,(W-16*S2)/2+dx,W-13*S2-4+dy,S2,F.pal)}
 function gifPreview(){cancelAnimationFrame(gRaf);const x=$('gifPrev').getContext('2d');x.imageSmoothingEnabled=false;let f=0,last=0;
   const tick=ts=>{if(!$('gifDlg').open)return;if(ts-last>140){gifFrame(x,f%8,G.pet);f++;last=ts}gRaf=requestAnimationFrame(tick)};gRaf=requestAnimationFrame(tick)}
 function gifChips(){const set=(el,obj,key)=>{$(el).innerHTML=Object.entries(obj).map(([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${G[key]===k}">${Array.isArray(v)?v[0]:v.name||v}</button>`).join('')};
-  set('gifPet',Object.fromEntries(myPets().map(id=>[id,PETS[id].name])),'pet');set('gifMove',GMOVE,'move');set('gifBg',GBG,'bg')}
-for(const[el,key]of[['gifPet','pet'],['gifMove','move'],['gifBg','bg']])$(el).addEventListener('click',e=>{const bt=e.target.closest('[data-k]');if(!bt)return;G[key]=bt.dataset.k;gifChips()});
-$('gifName').addEventListener('change',e=>G.name=e.target.checked);
-$('gifOpen').addEventListener('click',()=>{G.pet=S.starter;$('gifName').checked=G.name;gifChips();$('gifDlg').showModal();gifPreview()});
+  set('gifPet',Object.fromEntries(myPets().map(id=>[id,PETS[id].name])),'pet');set('gifMove',GMOVE,'move')}
+for(const[el,key]of[['gifPet','pet'],['gifMove','move']])$(el).addEventListener('click',e=>{const bt=e.target.closest('[data-k]');if(!bt)return;G[key]=bt.dataset.k;gifChips()});
+$('gifOpen').addEventListener('click',()=>{G.pet=S.starter;gifChips();$('gifDlg').showModal();gifPreview()});
 $('gifCancel').addEventListener('click',()=>$('gifDlg').close());
-function makeGif(){const W=240,c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
-  const pal=[],idx=new Map(),frames=[];const T=G.bg==='clear';if(T)pal.push([255,255,255]);
+function makeGif(){const W=300,c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+  const pal=[],idx=new Map(),frames=[];const T=true;if(T)pal.push([255,255,255]);
   for(let f=0;f<8;f++){gifFrame(x,f,G.pet);const d=x.getImageData(0,0,W,W).data,px=new Uint8Array(W*W);
     for(let i=0;i<W*W;i++){const a=d[i*4+3];if(T&&a<128){px[i]=0;continue}
       let r=d[i*4],g=d[i*4+1],bl=d[i*4+2];const key=(r>>2)<<12|(g>>2)<<6|bl>>2;let k=idx.get(key);
