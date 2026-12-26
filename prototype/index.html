@@ -211,7 +211,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <div class="shop" id="shop"></div>
 </div>
 <div class="card">
-<details><summary>Demo tools (for pitching)</summary>
+<details id="demo" hidden><summary>Demo tools (for pitching)</summary>
 <label class="f" style="margin-top:8px">Pretend days have passed: <output id="simv">0</output><input type="range" id="sim" min="0" max="10" value="0"></label>
 <div class="row" style="margin-top:12px"><button class="btn ghost" id="sample">Add sample week</button><button class="btn ghost" id="wipe">Start over</button></div>
 </details>
@@ -624,6 +624,7 @@ function renderPets(){const mine=myPets();
 $('myPets').addEventListener('click',e=>{const b=e.target.closest('[data-use]');if(!b)return;S.starter=b.dataset.use;save();render();toastMsg(`${PETS[S.starter].name} is with you`)});
 $('shop').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const id=b.dataset.buy;S.owned=[...new Set([...(S.owned||[]),id])];S.starter=id;save();render();toastMsg(`${PETS[id].name} joined you`)});
 
+if(/[?&#]demo\b/.test(location.search+location.hash))$('demo').hidden=false;
 renderFriends();render();if(!S.starter)onboard();
 else if(!firstVisit)setTimeout(()=>{let n=(S.name||'').split(' ')[0];if(n.length>8)n='';toastMsg(HELLO[Math.floor(now()/DAY)%HELLO.length].replace('{u}',n?' '+n:''));react=performance.now()},700);
 document.fonts&&document.fonts.ready.then(()=>{render();drawReelFrame(0)});
